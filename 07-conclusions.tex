@@ -1,0 +1,25 @@
+% !TEX root = ./NaCo_2025.tex
+
+\section{Conclusions and future work}\label{sec:con_fut}
+
+In this paper we have presented a framework for analysing RSs using two slicing algorithms. We considered a previously defined algorithm for detecting dependencies between entities in a computation and we defined a new Dynamic Negative Slicing algorithm for detecting negative dependencies, arising from the inhibitors in the reactions. 
+We considered a transformation on RSs for computing statically Positive RSs, 
+which represent negative dependencies by special entities, and which add to a RS several new
+reactions, which can be statically minimized.
+We discussed formally the relation between the two slicing algorithms 
+by showing a diagram which compares the two algorithms when applied to standard RS, or to the positive version of a RS, with or without a minimization of the rules of the RS.
+The implementation in BioReSolve~\cite{bioresolve} now includes the two slicing techniques and the experiments in~\cite{BBFGM05} have been now performed by using the two slicing algorithms.
+The experiments confirm that  
+the Dynamic Negative Slicing on a RS is more efficient than the other slicing algorithm applied to the positive version of the RS, as the transformation to the positive version is not necessary. We also show that the minimization on the reactions allows to obtain a more precise analysis of the dependencies.
+
+Our methodology allows us to analyze the attractors of a RS model and identify the biological entities that are responsible for their achievement. Our framework considers an operational semantics of RSs which allows us to construct Labeled Transition Systems (LTSs) to describe the behaviours of the model. Then, we apply our slicing algorithms to identify the minimal entities which describe a behaviour that we analyse.
+
+Our methodology can be applied to Boolean network models of gene regulation, by translating them into RSs. We remark that such a translation emphasizes the different causes for the activation of each gene (representing them as different reactions). Moreover, it enables the application of analysis tools already developed for RSs.
+
+We have applied our slicing analyses for the negative and positive dependencies to a model of T cell differentiation in the immune system. The analysis of the model allowed us to determine which combinations of stimuli lead to each phenotype, and also which proteins inside T cells are involved in each case. This analysis contributes to the understanding of the behaviour of the model, to correct it in case some mistakes are identified and to use it for identifying drug targets. We discussed the relation with other approaches in the literature.
+
+Our methodology is general and can be applied to the (large number of) case studies in the public database on the CellCollective platform~\cite{helikar2012cell}, as well as to other Boolean network models.
+
+As a future work we plan to extend our methodology in several ways, for instance by deriving information on the number of paths in which important molecules for a given target are used, by considering subsets of molecules and by counting the paths in which a (set of) molecule(s) is present.  Our method might also be combined with other analyses (e.g. \cite{BrodoBF21,BBFGLM21,BBFGLM23,BBGLBH17}) which are based on quantitative extensions of RSs,
+in order to define models which can express directly properties which require to count the number of entities in the system, or to express the time and speed of a reaction.
+

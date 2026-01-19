@@ -1,0 +1,288 @@
+% !TEX root = ./NaCo_2025.tex
+
+
+\section{Positive Reaction Systems }\label{pos}
+In this paper we focus on  a particular kind of Reaction Systems, namely the ones that are formed by reactions without inhibitors, previously studied in~\cite{BBFGMMP24,DBLP:journals/nc/BruniGMS24} for closed RSs (i.e., for RSs not interacting with the context).
+Such reactions are called \emph{positive} and can simply be written as pairs $(R,P)$: they correspond to ordinary reactions $(R, \varnothing, P)$. We can always encode  any standard RS ${\cal A} = (S, A)$ into an equivalent one without inhibitors. In this section we illustrate the main ideas of this encoding while referring the interested reader to~\cite{BBFGMMP24,DBLP:journals/nc/BruniGMS24} for more details.  
+The main idea is to track the absence of entities:  for each entity  $\mathsf{a}\in S$ we need to introduce  a new (negative) entity that explicitly tracks the absence of an entity in a state.\footnote{The idea of the introducing such negative entities shares some similarities with the introduction of complementary places in the field of Petri nets.}  Therefore, for any  $\mathsf{a}\in S$  we introduce  the new entity  $\bar{\mathsf{a}}$ whose presence in a state indicates that $\mathsf{a}$ is absent. Note that, following this idea, in any meaningful state $W=D\cup C$ there is always either one between $\mathsf{a}$ and $\bar{\mathsf{a}}$, but never both.
+As a consequence, for any entity $\mathsf{a}\in S_C$, we must assume that the context will provide either $\mathsf{a} $ or  $\bar{\mathsf{a}}$.
+
+In the following, we will refer to the elements of the set $S$ as \emph{positive} entities and to the elements of the set $\bar{S} \defeq \{ \bar{\mathsf{a}  } \mid \mathsf{a} \in S\}$ as \emph{negative} entities. We leave implicit that $S$ and $\bar{S}$ are disjoint sets and we denote by $\mathbf{S}\defeq S\uplus \bar{S}$ the set of positive and negative entities. In the following we use boldface symbols to denote the  elements and the subsets of $\mathbf{S}$.
+Whenever needed, we use the subscripts $D$ and $C$ to discriminate between entities related to reaction products (like in $S_D$, $\bar{S}_D$ and $\mathbf{S}_D$) and those provided by the context (like in (like in $S_C$, $\bar{S}_C$ and $\mathbf{S}_C$).
+
+\begin{remark}
+Please note that 
+%contrary to the standard notation of set theory where set overlining is used to denote the complement of a set, 
+throughout this paper we will use over-lining solely for symbol decoration and never for set complementation.
+\end{remark}
+We need now to formally state   that in a state we can never have both $\mathsf{a}$ and  $\bar{\mathsf{a}}$ since an entity cannot be present and absent at the same time. 
+\begin{definition}[State consistency]\label{def:consistency}
+%  Let $S$ be a set of entities.  
+  A  set $\mathbf{W} \subseteq \mathbf{S}$ is \emph{non\hyp{}contradictory} if  for all entities $\mathsf{a}\in S$ it holds $\{\mathsf{a}, \bar{\mathsf{a}}\}\not\subseteq \mathbf{W}$.
+%\end{definition}
+%
+%%Moreover,  not all non-contradictory set of  $\mathbf{S}=S \cup \bar{S}$ represent  meaningful states. For example, for $S=\{\mathsf{a},\mathsf{b}\}$, the set $\{\mathsf{a}\}\subseteq \mathbf{S}$ misses to specify whether $\{\mathsf{b}\}$ is present or not. 
+%%Therefore, we need to consider only non-contradictory states   that are consistent, according to the following definition.
+%
+%
+%\begin{definition}[State Consistency]
+%  \label{assignment}
+%  Let $S$ be a set of entities.  
+A  non\hyp{}contradictory state $\mathbf{W} \subseteq \mathbf{S}$ is \emph{consistent} if, for any entity $\mathsf{a}\in S$, either $\mathsf{a} \in \mathbf{W}$ or $\bar{\mathsf{a}} \in \mathbf{W}$ holds.
+\end{definition}
+
+We are now ready to define  Positive RSs.
+
+\begin{definition}[Positive RS]\label{def:PRS}
+  A \emph{Positive RS} is a Reaction System  $\mathcal{A^{+}} = (\mathbf{S},A)$ that satisfies the following conditions:
+  \begin{enumerate}
+    \item Each reaction $r$ in $A$ is positive, i.e., $r=(\mathbf{R}, \varnothing, \mathbf{P})$ for some non-contradictory sets $\mathbf{R}$ and $\mathbf{P}$;
+%    \item The  initial state $D_0$ must be a consistent state on S;
+    \item Consistency preservation: for any  consistent state $\mathbf{W}$, the result set $\mathit{res}_{\mathcal{A}^{+}}(\mathbf{W})$ must be consistent.
+  \end{enumerate}
+\end{definition}
+
+We assume  that the initial state  $\mathbf{D}_0 \subseteq \mathbf{S}_D$ is non-contradictory set such that 
+$\forall a\in \mathbf{S}_D$, either $\mathsf{a} \in \mathbf{D}_0$ or $\bar{\mathsf{a}} \in \mathbf{D}_0$ and that the sets $\mathbf{C}_0,..\mathbf{C}_n\subseteq \mathbf{S}_C$  provided by the context are non-contradictory sets such that 
+$\forall a\in \mathbf{S}_C$, either $\mathsf{a} \in \mathbf{C}_i$ or $\bar{\mathsf{a}} \in \mathbf{C}_i$, for $i\in \{0,..,n\}$. 
+Under these hypothesis, 
+ the second condition of Definition~\ref{def:PRS}  guarantees that all result states traversed by the computation will be consistent as well.
+
+\subsection{From RSs to Positive RSs}
+Next we show that for each  standard RS $\mathcal{A} = (S,A)$
+it is possible to construct a Positive RS $\mathcal{A}^+$ that can exactly mimic the behavior of $\mathcal{A}$.
+The Positive RS $\mathcal{A}^+$ takes the form $(\mathbf{S}, A^+)$ whose reactions in $A^+$ can be split in two categories: $A^{+}_\mathit{pos}$ that simply embeds the original reactions $A$ and $A^{+}_\mathit{neg}$ whose reactions serve for negative entities bookkeeping.
+More in details, for each  reaction  $(R,I,P)\in A$, there will be one positive reaction $(R \cup \bar{I}, P)\in A^{+}_\mathit{pos}$. Moreover, now that  a negative entity $\bar{\mathsf{a}}$ tracking the absence of ${\mathsf{a}}$  has been introduced,  we need to add reactions in $A^+_\mathit{neg}$  guaranting  that the negative entity $\bar{\mathsf{a}}$ is produced  whenever  no reaction in $A$ that produces $\mathsf{a}$ is enabled.
+%
+%We are now ready to propose an encoding   of  standard RS $\mathcal{A} = (S,A)$ to an equivalent Positive RS $\mathcal{A}^{+} = (S\cup \bar{S}, A')$. Of course $A'$ will contain a reaction $(R \cup \bar{I}, P)$ for each original  reaction $(R,I,P)$ of $A$. Moreover,   for each new negated entity that we have introduced in $  \bar{S}$,  we need to add the conditions under which the absence of the entity is guaranteed. Therefore,  new reactions to explicitly produce negative entities of the form  $\bar{\mathsf{a}}$ need to be introduced. 
+%To this aim, it is worth observing  that the absence of an entity is guarantee whenever all the reactions that can produce it are not enabled. 
+%
+For this purpose, assume we collect all reactions in $A$ that are capable of producing $\mathsf{a}$:
+to ensure that none of them is enabled, we must make sure that, for each one, at least one reactant is absent or at least one inhibitor is present.
+We formalize this intuition by introducing the \emph{prohibiting} set for each  entity $\mathsf{a}$.
+%
+%A prohibiting set for $\mathsf{a}\in S$ is a set of   (positive and negative) entities that contains, for each reaction $r$ that produce  $\mathsf{a}$ in $A$, at least one of the  inhibitor of $r$  or the negative form of one of the  reactant of $r$. 
+%In the following definition we let  $\hat{ \mathsf{b}}$ be either the positive entity $\mathsf{b}$ or the negative entity $\bar{\mathsf{b}}$.
+%Since prohibiting sets will be used to derive auxiliary reactions, we can restrict the attention to  minimal prohibiting sets to avoid redundant reactions.
+
+\begin{definition}[Prohibiting set]
+ Let $\mathcal{A}=(S,A)$ be a standard  RS and $\mathsf{a}\in S_D$ one of its entities.
+ A non\hyp{}contradictory set $\mathbf{T}\subseteq \mathbf{S}$ is a \emph{prohibiting set} for $\mathsf{a}$ if it satisfies the following condition: 
+  $$\mathbf{T}\in\bigCup_{\{(R,I,P\cup\{a\})\in A\} }\{\{\mathbf{b}\}\mid \mathbf{b}\in \overline{R}\cup I\} $$ where, the component-wise union $\bigCup$ of sets of sets is defined by letting
+$$\{X_i\}_{i\in I}\Cup\{Y_j\}_{j\in J} \triangleq \{ X_i\cup Y_j\mid i\in I, j\in J\}.$$
+% 
+% is defined as follows:
+%\[ 
+%Proh_{\mathcal{A}}(\mathsf{a})\defeq  \bigcup_{\{(R,I,P)\in A\;\mid\;    \mathsf{a}\in P\} }
+%   \{\hat{\mathsf{b}} \;|\; \hat{\mathsf{b}}\in  (I\cup \bar{R})\}\]
+We denote by $\mathit{Proh}_{\cal A}(\mathsf{a})$ the set of all and only prohibiting sets for $\mathsf{a}$.
+\end{definition}
+
+Intuitively, a prohibiting set for $\mathsf{a}$ is constructed by selecting, for each reaction that produces $\mathsf{a}$, either one missing reactant or one available inhibitor. Notably, the same entity may be selected multiple times to disable different reactions. Similarly, a single reaction may be inhibited by multiple elements, especially when these elements are shared across several reactions. This is illustrated by the following example.
+
+\begin{example}\label{ex:20}
+Consider the two reactions of ${\cal A}_{\mathrm{toy}}$ reported in  Example~\ref{ex:ex1} that produce the entity $\mathsf{rorgt}$:
+\[\begin{array}{ccl}
+r_1& =&(\{\mathsf{tgfbr,stat3,il6r}\}, \{\mathsf{tbet,gata3,foxp3}\},\{\mathsf{rorgt}\}) \\
+r_2 &=& (\{\mathsf{tgfbr,stat3,il21r}\},\{\mathsf{tbet,gata3,foxp3}\} ,\{\mathsf{rorgt}\})\\
+\end{array}\]
+Then the prohibiting set for $\mathsf{rorgt}$ is the following
+$\begin{array}{ll}
+\mathit{Proh}_{\cal A}(\mathsf{rorgt} )&=\{\{\overline{\mathsf{tgfbr}}\},
+\{ \overline{\mathsf{tgfbr}},\overline{\mathsf{stat3} } \},\{ \overline{\mathsf{tgfbr}},\overline{\mathsf{il21r} } \},\\
+&\{ \overline{\mathsf{tgfbr}},\mathsf{tbet} \},
+\{ \overline{\mathsf{tgfbr}},\mathsf{gata3} \},\\
+&\{ \overline{\mathsf{tgfbr}},\mathsf{foxp3} \},
+\{ \overline{\mathsf{stat3}}\},\{ \overline{\mathsf{stat3}},\overline{\mathsf{il21r} } \}\\
+&\{ \overline{\mathsf{stat3}},\mathsf{tbet} \},
+\{ \overline{\mathsf{stat3}},\mathsf{gata3} \},\\
+&\{ \overline{\mathsf{stat3}},\mathsf{foxp3} \},\{\overline{\mathsf{il6r} },\overline{\mathsf{tgfbr}}  \},\\
+&\{\overline{\mathsf{il6r} },   \overline{\mathsf{stat3}}  \},
+\{\overline{\mathsf{il6r} },   \overline{\mathsf{il21r}}  \}
+\{ \overline{\mathsf{il6r}},\mathsf{tbet} \},\\
+&\{ \overline{\mathsf{il6r}},\mathsf{gata3} \}
+\{ \overline{\mathsf{il6r}},\mathsf{foxp3} \},\{ \mathsf{tbet} \}\\
+&\{ \mathsf{tbet},  \overline{\mathsf{il21r}}  \},\{ \mathsf{tbet},\mathsf{gata3} \},\\
+&\{ \mathsf{tbet},\mathsf{foxp3} \},\{ \mathsf{gata3} \},\{ \mathsf{gata3},  \overline{\mathsf{il21r}}  \}\\
+&\{ \mathsf{gata3},\mathsf{foxp3} \},\{ \mathsf{foxp3} \}\\
+&\{ \mathsf{foxp3},  \overline{\mathsf{il21r}}  \}\}\\
+ \end{array}$
+ \end{example}
+
+
+Clearly, any prohibiting set for $\mathsf{a}$ forms a valid set of reactants for the production of $\bar{\mathsf{a}}$.
+
+\begin{definition}[Encoding RSs into PRSs]\label{def:RStoPRS}
+  Let $\mathcal{A} = (S,A)$ be a standard RS, its encoding into a Positive RS is obtained by considering $\mathcal{A}^{+} \defeq (\mathbf{S}, A^{+})$ whose set of positive reactions $A^{+} \defeq A^{+}_\mathit{pos} \cup A^{+}_\mathit{neg}$ is defined as follows:
+  \begin{itemize}
+    \item[] $A^{+}_\mathit{pos} \defeq \{ (R \cup \bar{I}, P) \mid (R,I,P) \in A\}$
+    \item[] $A^{+}_\mathit{neg} \defeq \bigcup_{\mathsf{a} \in S} \{ (\mathbf{T}, \bar{\mathsf{a}}) \mid \mathbf{T} \in \mathit{Proh}_{\mathcal{A}}(\mathsf{a})\}$
+  \end{itemize}
+\end{definition}
+
+
+
+It can be proved that the resulting  $\mathcal{A}^{+}$ is a Positive RS, i.e., that it satisfies the two conditions from Definition~\ref{def:PRS}.
+
+
+
+
+\begin{example}[The positive RS $\mathcal{A}^+_{toy}$]\label{ex:22}
+Consider again the reaction system ${\cal A}_{\mathrm{toy}}$ as we defined in   Example~\ref{ex:ex1}. 
+%\textcolor{red}{
+The complete Positive RS $\mathcal{A}^+_{toy}$ that we obtain is reported in Fig.~\ref{fig:RS-toy-positive} of the Appendix.
+%}
+Here, we just  focus on the two reactions of ${\cal A}_{\mathrm{toy}}$ reported in  Example~\ref{ex:20} that produce the entity $\mathsf{rorgt}$.
+Correspondingly, for the production of the  $\mathsf{rorgt}$ we will have  two positive reactions in $\mathcal{A}^+_{toy}$ that are 
+\[\begin{array}{ll}
+&(\{\mathsf{tgfbr,stat3,il6r},\overline{\mathsf{tbet}}, \overline{\mathsf{ gata3}},\overline{\mathsf{foxp3}}\},\{\mathsf{rorgt}\}) \\
+&(\{\mathsf{tgfbr,stat3,il21r},\overline{\mathsf{tbet}}, \overline{\mathsf{ gata3}},\overline{\mathsf{foxp3}}\},\{\mathsf{rorgt}\})
+\end{array}\]
+For the production of the negative entity  $\overline{\mathsf{rorgt}}$, at this stage, we will have to add 26 reactions, one for each element of the  prohibiting set we described in~Example~\ref{ex:20}. It is worth noting that many of them are clearly redundant. We will address this topic in next section.
+Here, as an example,  among the 26 reactions that produce $\overline{\mathsf{rorgt}}$ in $\mathcal{A}^+_{toy}$, we list all those reactions whose reactants involve the absence of the entity  ${\mathsf{tgfbr}}$:
+\[\begin{array}{ll}
+(\{\overline{\mathsf{tgfbr}}\},\{\overline{\mathsf{rorgt}}\}),&(\{\overline{\mathsf{tgfbr}},\overline{\mathsf{stat3} }\},\{\overline{\mathsf{rorgt}}\}),\\
+ (\{ \overline{\mathsf{tgfbr}},\overline{\mathsf{il21r} } \},\{\overline{\mathsf{rorgt}}\}), &
+(\{ \overline{\mathsf{tgfbr}},\mathsf{tbet} \},\{\overline{\mathsf{rorgt}}\}),\\
+(\{ \overline{\mathsf{tgfbr}},\mathsf{gata3} \},\{\overline{\mathsf{rorgt}}\}),&
+(\{ \overline{\mathsf{tgfbr}},\mathsf{foxp3} \}, \{\overline{\mathsf{rorgt}}\}),\\
+(\{\overline{\mathsf{il6r} },\overline{\mathsf{tgfbr}}  \}, \{\overline{\mathsf{rorgt}}\})
+\end{array}\]
+It is immediate to see that whenever the first reaction is enabled the others are also enabled but redundant.
+   \end{example}
+
+ While the standard RS  and its positive counterpart   exploit different set of entities, respectively $S$ and $\mathbf{S}=S\cup\bar{S}$, it is possible to mark a bijective correspondence between the states obtained at each step for the two different formalisms: the states of the standard RS are interpreted by adding negative entities corresponding to all missing entities. 
+%
+Exploiting  this intuitive correspondence, it is proved in~\cite[Propositions~1--2]{BBFGMMP24} that standard RS and its corresponding positive version compute exactly the same states at each step.
+
+%it can be proved 
+
+\subsection{Minimization}\label{min}
+The procedure that we described in the previous section can produce a positive system with many redundant reactions.  Indeed, this is the case for some of the 26 reactions introduced  for the production of $\overline{\mathsf{rorgt}}$ and discussed in Examples~\ref{ex:20} and~\ref{ex:22}. Note that this is independent of whether the original reaction system exhibit some redundancy or not. 
+ In particular,  reactions $r_1$ and $r_2 $ of  ${\cal A}_{\mathrm{toy}}$ (see Example~\ref{ex:20}) are not redundant, however, if  we minimize the 26 negative reactions that are responsible for the production of $\overline{\mathsf{rorgt}}$ in  ${\cal A}^+_{\mathrm{toy}}$, defined by applying the process described in the previous section, we get just six non redundant reactions. 
+
+As an easy example of simplification, it can be observed that any reaction $r_1=(R_1,I_1, P)$ is redundant if we can find another reaction $r_2=(R_2,I_2,P)$  such that 
+$R_2\subseteq R_1$  and $I_2\subseteq I_1$. 
+Other simplifications are also possible, for example if both reactions $r_1=(R\cup \{\mathsf{a}\}, I, P)$ and $r_2=(R,I\cup \{\mathsf{a}\}, P)$ are present, then we can replace them with the reaction  $r=(R, I, P)$, because the absence/presence of $\{\mathsf{a}\}$ is not relevant.  The same reasoning applies in the case of Positive RSs where the last simplification can be rephrased as follows.
+If we can find  $r_1=(R\cup \{\mathsf{a}\},  P)$ and   $r_2=(R\cup \{\bar{\mathsf{a}}\}, P)$ then we can eliminate both and replace them with   $r=(R, P)$.
+
+%<<<<<<< HEAD
+%Following this intuitive correspondence, we can prove that standard RS and its corresponding positive version compute exactly the same states.
+%
+%\begin{proposition}
+%  \label{PropPositiveRS}
+%  Let $\mathcal{A}$ as in Definition~\ref{def:RStoPRS}.
+%%   Let $\mathcal{A}$ be a standard RS on S and $\mathcal{A}^{+}$ be its corresponding  Positive RS on $S\cup \bar{S}$. 
+%For any state $D\subseteq S$ it holds: 
+%$$\mathit{res}_{\mathcal{A}}(D)=  \mathit{std}(\mathit{res}_{\mathcal{A^{+}}}(\mathit{pos}(D))).$$
+%\end{proposition}
+%\begin{proof}
+%Let us take a generic entity $\mathsf{a}\in S$. 
+%We have that $\mathsf{a}\in \mathit{res}_{\mathcal{A}}(D)$
+%iff there exists a reaction $(R,I,P)\in A$ such that $\mathsf{a}\in P$, $R\subseteq D$ and $I\cap D=\varnothing$
+%iff there exists a reaction $(R\cup\bar{I},P)\in A^+_{\mathit{pos}}$ such that $\mathsf{a}\in P$, $R\subseteq D$ and $I\subseteq S\setminus D$
+%iff there exists a reaction $(R\cup\bar{I},P)\in A^+_{\mathit{pos}}$ such that $\mathsf{a}\in P$ and $R\cup\bar{I}\subseteq D\cup \overline{(S\setminus D)}$
+%iff there exists a reaction $(R\cup\bar{I},P)\in A^+_{\mathit{pos}}$ such that $\mathsf{a}\in P$, $R\cup\bar{I}\subseteq \mathit{pos}(D)$
+%iff $\mathsf{a}\in \mathit{res}_{\mathcal{A^{+}}}(\mathit{pos}(D))$ (because, by Lemma~\ref{lem:consistency}, $\mathit{pos}(D)$ is consistent and thus $\mathit{res}_{\mathcal{A^{+}}}(\mathit{pos}(D))$ is also consistent)
+%iff $\mathsf{a}\in \mathit{std}(\mathit{res}_{\mathcal{A^{+}}}(\mathit{pos}(D)))$.
+%\qed
+%\end{proof}
+%
+%\begin{example}\label{ex:ex3}
+%Consider again the  RS  presented in Examples~\ref{ex:ex1} and~\ref{ex:ex2}.
+%Recall that $D_1\defeq \mathit{res}_{\cal A}(\{\mathsf{a},\mathsf{b}\})= \{\mathsf{b},\mathsf{c}\}$. By drawing the correspondence discussed before between standard and positive states we can verify that  
+%$$\mathit{res}_{\mathcal{A^{+}}} (\mathit{pos}(\{\mathsf{a},\mathsf{b}\}))
+%= \mathit{res}_{\mathcal{A^{+}}} (\{\mathsf{a},\mathsf{b},\overline{\mathsf{c}}\})
+%=  \{\overline{\mathsf{a}},\mathsf{b},\mathsf{c}\}$$
+%by applying $r'_1, r'_2,r'_4$ and $r'_5$, from which, 
+%$$\mathit{std}(\mathit{res}_{\mathcal{A^{+}}} (\mathit{pos}(\{\mathsf{a},\mathsf{b}\})))
+%=  \mathit{std}(\{\overline{\mathsf{a}},\mathsf{b},\mathsf{c}\})
+%= \{\mathsf{b},\mathsf{c}\} = D_1.$$ 
+%\end{example}
+%Conversely, the correspondence can be drawn also by starting from  any consistent state of a Positive RS.
+%\begin{proposition}
+%  \label{PropPositiveRSinv}
+%  Let $\mathcal{A}^{+}$ as in Definition~\ref{def:RStoPRS}.
+%%   Let $\mathcal{A}$ be a standard RS on S and $\mathcal{A}^{+}$ be its corresponding  Positive RS on $S\cup \bar{S}$. 
+%For any consistent state $\mathbf{D}\subseteq \mathbf{S}$ it holds:
+%\[
+%\mathit{res}_{\mathcal{A}^{+}}(\mathbf{D})=  \mathit{pos}(\mathit{res}_{\mathcal{A}}(\mathit{std}(\mathbf{D}))).
+%\]
+%%\[
+%%   \begin{array}{cl}
+%%   B= &res_{\mathcal{A}}(C'\setminus  \bar{S})\mbox{ and }
+%% \;res_{\mathcal{A}^{+}}(C')=  B \cup \overline{(S\setminus   B)}.
+%% \end{array}\]
+%\end{proposition}
+%\begin{proof}
+%By Proposition~\ref{PropPositiveRS} and since $\mathbf{D}$ is consistent, we have:
+%\begin{eqnarray*}
+%\mathit{pos}(\mathit{res}_{\mathcal{A}}(\mathit{std}(\mathbf{D})))
+%& = &
+%\mathit{pos}(\mathit{std}(\mathit{res}_{\mathcal{A^{+}}}(\mathit{pos}(\mathit{std}(\mathbf{D})))))
+%\\
+%%& = &
+%%\mathit{pos}(\mathit{std}(\mathit{res}_{\mathcal{A^{+}}}(\mathbf{D})))
+%%\\
+%& = & 
+%\mathit{res}_{\mathcal{A}^{+}}(\mathbf{D}).
+%\end{eqnarray*}
+%%\qed
+%\end{proof}
+%
+%As a direct consequence of the aforementioned results, we can seamlessly extend the precise correspondence between the result sequences generated by a standard Reaction System and those produced by its positive counterpart.
+%
+%\begin{corollary}
+%  Let $\mathcal{A}^{+}$ as in Definition~\ref{def:RStoPRS}.
+%%     Let $\mathcal{A}$ be a standard RS on S and $\mathcal{A}^{+}$ be its corresponding  Positive RS on $S\cup \bar{S}$. 
+%     \begin{enumerate}
+%     \item For any initial state $D_0$ of $\mathcal{A}$ and $i\geq 1$ it holds:  
+%$$\mathit{res}^{(i)}_{\mathcal{A}}(D_0)=  \mathit{std}(\mathit{res}^{(i)}_{\mathcal{A^{+}}}(\mathit{pos}(D_0))).$$
+%%\end{corollary}
+%%And viceversa,
+%%\begin{corollary}
+%%     Let $\mathcal{A}$ be a standard RS on S and $\mathcal{A}^{+}$ be its corresponding  Positive RS on $S\cup \bar{S}$. 
+%      \item For any consistent initial state $\mathbf{D}_0$ of $\mathcal{A}^+$ and $i\geq 1$ it holds:  
+%$$\mathit{res}^{(i)}_{\mathcal{A}^{+}}(\mathbf{D}_0)=  \mathit{pos}(\mathit{res}^{(i)}_{\mathcal{A}}(\mathit{std}(\mathbf{D}_0))).$$
+%\end{enumerate}
+%\end{corollary}
+%\begin{proof}
+%The proof is a trivial induction on $i$ whose base cases correspond to  Propositions~\ref{PropPositiveRS}--\ref{PropPositiveRSinv} and whose inductive cases exploit the facts that  $\mathit{std}(\mathit{pos}(D)) = D$ and $\mathit{pos}(\mathit{std}(\mathbf{D})) = \mathbf{D}$ (when $\mathbf{D}$ is consistent).
+%\qed
+%\end{proof}
+
+ In general, we can apply a minimization process to any reaction system and derive a simplified version of the original system with fewer reactions. Minimization can be applied to both standard and Positive RSs. This process not only may reduce the number of reactions but also decrease the complexity of each individual reaction. In the following we denote with $\mu(\mathcal{A})$  the RS obtained by logically minimizing the reactions in $\mathcal{A}$. It is worth noting that, if $\mathcal{A}$ is a Positive RS, then $\mu(\mathcal{A})$ is also a Positive RS and that, in general, $\mu(\mathcal{A}^+)$ can be different from $\mu(\mathcal{A})^+$ because in the former both positive and negative reactions are minimized, while in the latter the negative reactions introduced by the transformation to Positive RS are not minimized.
+ 
+ \begin{example}[The minimized positive RS $\mu(\mathcal{A}^+_{toy})$]\label{ex:minimization}
+Consider Example~\ref{ex:22} where we listed all the reactions that produce   $\overline{\mathsf{rorgt}}$ but that also require the absence  of the entity  ${\mathsf{tgfbr}}$ between the reactants:
+\[\begin{array}{ll}
+(\{\overline{\mathsf{tgfbr}}\},\{\overline{\mathsf{rorgt}}\}),&(\{\overline{\mathsf{tgfbr}},\overline{\mathsf{stat3} }\},\{\overline{\mathsf{rorgt}}\}),\\
+ (\{ \overline{\mathsf{tgfbr}},\overline{\mathsf{il21r} } \},\{\overline{\mathsf{rorgt}}\}), &
+(\{ \overline{\mathsf{tgfbr}},\mathsf{tbet} \},\{\overline{\mathsf{rorgt}}\}),\\
+(\{ \overline{\mathsf{tgfbr}},\mathsf{gata3} \},\{\overline{\mathsf{rorgt}}\}),&
+(\{ \overline{\mathsf{tgfbr}},\mathsf{foxp3} \}, \{\overline{\mathsf{rorgt}}\}),\\
+(\{\overline{\mathsf{il6r} },\overline{\mathsf{tgfbr}}  \}, \{\overline{\mathsf{rorgt}}\})
+\end{array}\]
+It is easy to see that the last six reactions are subsumed by the first. Indeed, in all states where any of the other reactions are enabled, the first one is enabled as well.  After minimization, only the first reaction is retained. 
+%Therefore, we have that $ (\{\overline{\mathsf{tgfbr}}\},\{\overline{\mathsf{rorgt}}\})\in \mu(A)$, where ${\cal A}$ is the set of reactions in Example~\ref{ex:ex1}, and that this is
+% the only  reaction requiring the absence  of the entity  ${\mathsf{tgfbr}}$ for   producing    $\overline{\mathsf{rorgt}}$. 
+ Overall, there are only 6 minimized reactions for the production of $\overline{\mathsf{rorgt}}$, namely:
+\[\begin{array}{ll}
+(\{\mathsf{foxp3}\},\{\overline{\mathsf{rorgt}}\}),
+&(\{\mathsf{gata3}\},\{\overline{\mathsf{rorgt}}\}),\\
+(\{\overline{\mathsf{il21r}},\overline{\mathsf{il6r}}\},\{\overline{\mathsf{rorgt}}\}),
+&(\{\overline{\mathsf{stat3}}\},\{\overline{\mathsf{rorgt}}\}),\\
+(\{\overline{\mathsf{tgfbr}}\},\{\overline{\mathsf{rorgt}}\}),
+&(\{\mathsf{tbet}\},\{\overline{\mathsf{rorgt}}\})
+\end{array}\]
+%
+%\begin{verbatim}
+% react([foxp3],[],[neg_rorgt]),
+% react([gata3],[],[neg_rorgt]),
+% react([neg_il21r,neg_il6r],[],[neg_rorgt]),
+% react([neg_stat3],[],[neg_rorgt]),
+% react([neg_tgfbr],[],[neg_rorgt]),
+% react([tbet],[],[neg_rorgt]),
+% \end{verbatim}
+The complete (minimized) Positive RS  $\mu({\cal A}^+_{\mathrm{toy}})$ that we obtain is reported in Fig.~\ref{fig:RS-toy-positive-min} of the Appendix.
+\end{example}

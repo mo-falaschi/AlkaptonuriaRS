@@ -1,0 +1,23 @@
+% !TEX root = ./NaCo_2025.tex
+
+\abstract{ 
+Reaction Systems (RSs) are a qualitative model inspired by biochemical processes, where
+the dynamics of complex systems is modelled by a collection of local reactions. 
+Each reaction comprises a set of reactants that triggers a set of products unless hindered by the presence of some inhibitors. 
+The use of inhibitors introduces non\hyp{}monotonic behaviours that are difficult to analyze.
+This work focuses on the explainability of local phenomena, like the production of certain products or the reachability of certain attractors, by separating the causes responsible for reaching them from the irrelevant elements of a possibly much larger, global statespace.
+The main novelty of our approach is the ability to derive sufficient conditions that combine positive dependencies (e.g., requesting the presence of some entities at a certain stage, as already done in the literature) with negative ones (e.g., requesting the absence of some entities).
+This is achieved by combining and extending previous ``static'' constructions, like the transformation to Positive RSs and the minimization of RSs with ``dynamic'' techniques, like the process algebraic evolution of RSs, the slicing of computation and the on\hyp{}the\hyp{}fly generation of negative dependencies.
+We compare many different combinations of the above approaches, discussing their respective benefits and trade\hyp{}offs in order to identify the most convenient analysis.
+We demonstrate our methodology on a case study involving T cell protein interactions, showing how it can reveal critical stimulus combinations and pinpoint potential drug targets by explaining phenotype emergence. Our analysis offers new insights and greater explanatory power than existing approaches.
+}
+
+%Reaction Systems (RSs) were introduced in the field of natural computing as a qualitative model inspired by biological systems. In an RS, each reaction comprises a set of reactants that generate products unless hindered by the presence of reaction inhibitors. In this work we propose a method for analyzing the \emph{attractors} of a RS model (the states to which the system converges) by identifying the entities responsible for their attainment. 
+%We consider positive RSs, i.e., an extension of RSs computed through a static transformation, which enables us to encode the 'absence' of entities by representing absence with dedicated entities.. This is particularly useful to explain the causes behind the introduction of some entities in a computation, since RSs can have a non\hyp{}monotonic behaviour which depends on the absence or presence of entities in a computation state.  
+%Our approach builds on (i) the construction of a Labeled Transition System (LTS) based on a formal SOS semantics of RSs, (ii) the definition of positive reaction systems, and (iii) the application of a slicing method to the trajectories within the LTS. 
+%We compare also a new definition of a dynamic backward slicing algorithm which allows us to determine also dependencies on absence of entities  and does not require the static computation of the positive version of a RS. We then discuss the advantages and also the shortcomings w.r.t. applying the static transformation.
+%Our model analysis provides new insights with respect to previous studies. 
+%We illustrate our methodology on a case study that demonstrates its capability to identify stimulus combinations that lead to specific phenotypes, but also to elucidate the involvement of proteins within T cells in each scenario. These findings allow for a better understanding of the phenomenon and for the identification of potential drug targets for diseases.
+%
+
+\keywords{Systems Biology, Positive Reaction Systems, LTS, Slicing, Attractors}

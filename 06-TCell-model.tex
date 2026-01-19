@@ -1,0 +1,167 @@
+% !TEX root = ./NaCo_2025.tex
+
+\section{RS Model of T Cell Differentiation}\label{sec:model}
+
+In this section we define the RS model of T cell differentiation on which we demonstrate our attractor and slicing analyses. The model is based on the Boolean network model proposed in \cite{puniya2018mechanistic}, and its translation into RSs was already given in \cite{BBFGM05}. Here, we consider also its translation into Positive RSs, and the minimized versions of both the RS and the Positive RS models.
+
+\subsection{The Boolean network model}
+\label{subsec:booleanModel}
+
+T cell differentiation is a widely studied biological phenomenon for which several Boolean network models have been proposed \cite{saez2007logical,thakar2010boolean,puniya2018mechanistic}.  We considered the model investigated in \cite{puniya2018mechanistic} and available on CellCollective \cite{helikar2012cell}. The analysis performed in \cite{puniya2018mechanistic} is based on the simulation method provided by such a platform.
+
+We choose this model since it describes a realistic regulation system that is involved in many diseases \cite{lafaille1998role,hirahara2016cd4+,meng2016regulatory} and it has been investigated under both the viewpoints of causality (effect of environmental conditions) and of reachability (reachable phenotypes).
+The Boolean network model is graphically represented as shown in Fig.~\ref{fig:model-graph} and is fully specified by the Boolean update formulas shown in Fig.~\ref{fig:boolean-formulas}. It includes 9 \emph{input} nodes (orange), that correspond to stimuli that the T cell can receive by the external environment. Then, it contains 23 nodes representing relevant T cell genes, and 6 nodes representing secreted cytokines.
+
+
+\begin{figure*}[t]
+	\begin{center}
+		\includegraphics[width=18cm]{images/Tcell-graph-4apr25.png}
+	\end{center}
+	\caption{Graphical representation of the Boolean network model of T cell differentiation from \cite{puniya2018mechanistic}. The model is available in electronic format at \cite{ModelCellCollective}.}
+	\label{fig:model-graph}
+\end{figure*}
+
+\begin{figure}[t]
+\fontsize{8}{8}
+\begin{Verbatim}[commandchars=\\\{\}]
+ Jak1 = IFNgR and not SOCS1 
+ IL21 = STAT3 and NFAT
+IL18R = IL18 and IL12 and not STAT6 
+SOCS1 = STAT1 or Tbet 
+  IL6 = RORgt 
+STAT5 = IL2R 
+ IL17 = (RORgt and not STAT1) 
+        or (STAT3 and IL17 and IL23R 
+            and not STAT1 and not STAT5) 
+STAT4 = IL12R and IL12 and not GATA3 
+IFNgR = (IFNg_e and NFAT) or (IFNg and NFAT) 
+STAT6 = IL4R and not IFNg and not SOCS1 
+GATA3 = (STAT6 and NFAT and not TGFb and not RORgt 
+            and not Foxp3 and not Tbet) 
+        or (GATA3 and not Tbet) 
+        or (STAT5 and not TGFb and not RORgt 
+            and not Foxp3 and not Tbet) 
+  IL4 = GATA3 and NFAT and not STAT1 
+ NFkB = IRAK and not Foxp3 
+  IL2 = NFAT and NFkB and not Tbet 
+IL23R = (IL23 and STAT3 and not Tbet) or STAT3 
+ Tbet = (STAT4 and not RORgt and not Foxp3) 
+        or (STAT1 and not RORgt and not Foxp3) 
+        or (Tbet and not IL12 and not IFNg 
+            and not RORgt and not Foxp3) 
+TGFbR = TGFb and NFAT 
+RORgt = TGFbR and not Tbet and 
+        ((STAT3 and IL21R) or (STAT3 and IL6R))  
+        and not GATA3 and not Foxp3 
+ IL6R = IL6 or IL6_e 
+IL21R = IL21 
+Foxp3 = (TGFbR and not (IL6R and STAT3) 
+               and not IL21R and not GATA3) 
+        or (STAT5 and not (IL6R and STAT3) 
+            and not IL21R and not GATA3) 
+ IRAK = IL18R 
+\textcolor{blue}{IL12R = (IL12 and NFAT) or (STAT4 and not GATA3)}
+\textcolor{blue}{        or Tbet or (TCR and not GATA3)}
+ IL2R = IL2 and NFAT 
+STAT3 = IL21R or IL23R or IL6R 
+ IFNg = NFkB or (STAT4 and NFkB and NFAT 
+                 and not STAT3 and not STAT6) 
+        or (Tbet and not STAT3) 
+ NFAT = TCR and not Foxp3 
+STAT1 = (IL27 and NFAT) or Jak1 
+ IL4R = (IL4 and not SOCS1) or IL4_e 
+ 
+\end{Verbatim}
+	\caption{Update rules of the Boolean network model of T cell differentiation from \cite{puniya2018mechanistic}. Available in electronic format at \cite{ModelCellCollective}. As an example, the processing of update rule for \texttt{IL12R} (in blue) is presented in Section \ref{subsec:RS-PRS-TCell-models}.}
+	\label{fig:boolean-formulas}.
+\end{figure}
+
+
+
+T cells can differentiate by expressing four different phenotypes, denoted Th1, Th2, Th17 and iTreg. Such phenotypes correspond to the expression of four different transcription factors included in the model: Tbet (for Th1), GATA3 (for Th2), RORgt (for Th17) and Foxp3 (for iTreg).
+There exists experimental evidence that a T cell can express more than one phenotype (hence, more than one of the associated transcription factors) \cite{luckheeram2012cd4+}. Moreover, through the computational analysis performed in \cite{puniya2018mechanistic}, the authors hypothesize that T cells may express also other combinations of phenotypes, that might include three or even four of them. Finally, the case in which none of the four relevant transcription factors is expressed (i.e., no phenotype) is denoted as Th0.
+
+
+\subsection{The RS and Positive RS Models}\label{subsec:RS-PRS-TCell-models}
+
+Translating a Boolean network model into an equivalent RS can be done by turning every Boolean formula of the network into disjunctive normal form. Then, every term of the disjunction (which is a conjunction of atoms, possibly negated) is translated into a reaction in which (i) reactants are the positive atoms, (ii) inhibitors are the negated atoms and (iii) the (only) product is the Boolean variable that is updated through the considered formula. For example, the Boolean formula for IL12R (also present in Fig. \ref{fig:boolean-formulas}, in blue), namely:
+
+\medskip
+
+\fontsize{8}{8}
+\begin{verbatim}
+IL12R = (IL12 and NFAT) or (STAT4 and not GATA3) 
+        or Tbet or (TCR and not GATA3) 
+\end{verbatim}
+\normalsize
+
+\medskip
+
+\noindent is translated into the following four reactions:
+\small
+\[
+\begin{array}{c}
+(\{\mathtt{IL12},\mathtt{NFAT}\},\varnothing,\{\mathtt{IL12R}\})\\ (\{\mathtt{STAT4}\},\{\mathtt{GATA3}\},\{\mathtt{IL12R}\}) \\
+(\{\mathtt{Tbet}\},\varnothing,\{\mathtt{IL12R}\})\\ (\{\mathtt{TCR}\},\{\mathtt{GATA3}\},\{\mathtt{IL12R}\}) \\ 
+\end{array}
+\]
+\normalsize
+
+\noindent To run our analyses of the T cell differentiation model, we will exploit BioReSolve~\cite{bioresolve}, a tool implementing the transformation of Boolean network specifications into RSs models, the SOS semantics of RSs, a minimization algorithm, the translation into Positive RSs and the slicing analysis methods described in the previous sections. It has been developed in SWI-Prolog \cite{SWIProlog} by some of the authors of this paper, according to the specifications given in~\cite{TCS:RSLink} and~\cite{BBF2023}. 
+The RS specification can be generated from the Boolean network model by invoking the \verb=main_do(bn2rs)= directive of BioReSolve.
+In BioReSolve syntax, the four reactions above are coded as follows (also in Fig. \ref{fig:RS-reactions}, in blue):
+
+\smallskip
+
+\small
+\begin{verbatim}
+react([il12,nfat],[],[il12r]),
+react([stat4],[gata3],[il12r]),
+react([tbet],[],[il12r]),
+react([tcr],[gata3],[il12r])               
+\end{verbatim}
+\normalsize
+
+\smallskip
+
+\noindent Even more complex forms of Boolean networks (such as Threshold Boolean Networks \cite{bornholdt2008boolean}) can be translated into RSs, as we demonstrated in \cite{barbuti2021encoding}.
+
+Reactions of the RS model of T cell differentiation obtained from the translation of the Boolean network are given in Fig. \ref{fig:RS-reactions}. The obtained model $\mathcal{A}_{\mathrm{Tcell}}$ consists of nine contextual entities (corresponding to the nine orange nodes in Fig.~\ref{fig:model-graph}), 29 ordinary entities (corresponding to the remaining nodes in Fig.~\ref{fig:model-graph}) and 51 reactions, among which we extracted the eight reactions of our running example $\mathcal{A}_{\mathrm{toy}}$. Moreover, by applying the minimization feature of BioReSolve (by invoking the \verb=main_do(minimize)= directive), we obtain the RS model $\mu(\mathcal{A}_{\mathrm{Tcell}})$ consisting of 49 reactions (shown in Fig.~\ref{fig:RS-reactions-min} in the Appendix). Indeed, minimization causes the removal of reaction
+\verb=react([nfat,nfkb,stat4],[stat3,stat6],[ifng])= (made redundant by the presence of reaction \verb=react([nfkb],[],[ifng])=) and the removal of reaction \verb=react([il23,stat3],[tbet],[il23r])= (made redundant by the presence of reaction \verb=react([stat3],[],[il23r])=). We remark that these redundancies are not due to an inaccurate translation of the original Boolean network into RSs, but were already present in the Boolean network. For example, by looking at the Boolean formula for \verb=IL23R= in Fig. \ref{fig:boolean-formulas}, it is clear that the conjunction \verb=(IL23 and STAT3 and not Tbet)= is redundant in the formula.
+
+The RS model $\mathcal{A}_{\mathrm{Tcell}}$ has then been used also to generate Positive RS specifications. BioReSolve implements the encoding into Positive RS given in Definition \ref{def:RStoPRS} by invoking the \verb=main_do(sppos)= directive. All positive reactions for the model $\mathcal{A}^+_{\mathrm{Tcell}}$, obtained by applying such an encoding, are shown in Fig.~\ref{fig:RS-reactions-pos} in the Appendix. Negative entities considered in Positive RSs are represented in BioReSolve as entities with a name starting with the \verb=neg_= prefix. For example, the negative entity $\overline{\mathtt{tbet}}$ is represented by the term \verb=neg_tbet=. Moreover, the minimized version $\mu(\mathcal{A}^+_{\mathrm{Tcell}})$ of those positive reactions (which can be obtained either by invoking \verb=main_do(minimize)= on the Positive RS specification $\mathcal{A}^+_{\mathrm{Tcell}}$, or by invoking directly \verb=main_do(minsppos)= on the original RS specification $\mathcal{A}_{\mathrm{Tcell}}$) are shown in Fig.~\ref{fig:RS-reactions-pos-min} in the Appendix. The non minimized Positive RS specification $\mathcal{A}^+_{\mathrm{Tcell}}$ turns out to include 275 reactions, while its minimization $\mu(\mathcal{A}^+_{\mathrm{Tcell}})$ only 128.
+
+\begin{figure*}[t]
+\fontsize{7}{0}
+\begin{Verbatim}[commandchars=\\\{\}]
+react([stat5],[gata3,il21r,il6r],[foxp3]),             react([il4],[socs1],[il4r]),                                                                             
+react([stat5],[gata3,il21r,stat3],[foxp3]),            react([il4e],[],[il4r]),                                                                                  
+react([tgfbr],[gata3,il21r,il6r],[foxp3]),             react([rorgt],[],[il6]),                                                                                 
+react([tgfbr],[gata3,il21r,stat3],[foxp3]),            react([il6],[],[il6r]),                                                                                   
+react([gata3],[tbet],[gata3]),                         react([il6e],[],[il6r]),                                                                     
+react([nfat,stat6],[foxp3,rorgt,tbet,tgfb],[gata3]),   react([il18r],[],[irak]),                                                                                          
+react([stat5],[foxp3,rorgt,tbet,tgfb],[gata3]),        react([ifngr],[socs1],[jak1]),                                                                                
+react([nfat,nfkb,stat4],[stat3,stat6],[ifng]),         react([tcr],[foxp3],[nfat]),                                                                                 
+react([nfkb],[],[ifng]),                               react([irak],[foxp3],[nfkb]),                                                          
+react([tbet],[stat3],[ifng]),                          react([il21r,stat3,tgfbr],[foxp3,gata3,tbet],[rorgt]),                                      
+react([ifng,nfat],[],[ifngr]),                         react([il6r,stat3,tgfbr],[foxp3,gata3,tbet],[rorgt]),                                        
+react([ifnge,nfat],[],[ifngr]),                        react([stat1],[],[socs1]),                                                                    
+\textcolor{blue}{react([il12,nfat],[],[il12r])},                         react([tbet],[],[socs1]),                                                                    
+\textcolor{blue}{react([tbet],[],[il12r])},                              react([il27,nfat],[],[stat1]),                                                          
+\textcolor{blue}{react([tcr],[gata3],[il12r])},                          react([jak1],[],[stat1]),                                                                   
+\textcolor{blue}{react([stat4],[gata3],[il12r])},                        react([il21r],[],[stat3]),                                                                                    
+react([il17,il23r,stat3],[stat1,stat5],[il17]),        react([il23r],[],[stat3]),                                                                        
+react([rorgt],[stat1],[il17]),                         react([il6r],[],[stat3]),                                                                         
+react([il12,il18],[stat6],[il18r]),                    react([il12,il12r],[gata3],[stat4]),                                                           
+react([nfat,nfkb],[tbet],[il2]),                       react([il2r],[],[stat5]),                                                                    
+react([nfat,stat3],[],[il21]),                         react([il4r],[ifng,socs1],[stat6]),                                                     
+react([il21],[],[il21r]),                              react([stat1],[foxp3,rorgt],[tbet]),                                                              
+react([il23,stat3],[tbet],[il23r]),                    react([stat4],[foxp3,rorgt],[tbet]),                                                     
+react([stat3],[],[il23r]),                             react([tbet],[foxp3,ifng,il12,rorgt],[tbet]),                                              
+react([il2,nfat],[],[il2r]),                           react([nfat,tgfb],[],[tgfbr])                                                               
+react([gata3,nfat],[stat1],[il4]),       
+\end{Verbatim}
+\normalsize
+\caption{The 51 reactions of the RS model $\mathcal{A}_{\mathrm{Tcell}}$ in BioReSolve syntax. As an example, as explained in Section \ref{subsec:RS-PRS-TCell-models}, the reactions encoding the update rule for \texttt{IL12R} are colored in blue.}
+\label{fig:RS-reactions}
+\end{figure*}

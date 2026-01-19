@@ -1,0 +1,249 @@
+%Version 3 October 2023
+% See section 11 of the User Manual for version history
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%                                                                 %%
+%% Please do not use \input{...} to include other tex files.       %%
+%% Submit your LaTeX manuscript as one .tex document.              %%
+%%                                                                 %%
+%% All additional figures and files should be attached             %%
+%% separately and not embedded in the \TeX\ document itself.       %%
+%%                                                                 %%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%\documentclass[referee,sn-basic]{sn-jnl}% referee option is meant for double line spacing
+
+%%=======================================================%%
+%% to print line numbers in the margin use lineno option %%
+%%=======================================================%%
+
+%%\documentclass[lineno,sn-basic]{sn-jnl}% Basic Springer Nature Reference Style/Chemistry Reference Style
+
+%%======================================================%%
+%% to compile with pdflatex/xelatex use pdflatex option %%
+%%======================================================%%
+
+%%\documentclass[pdflatex,sn-basic]{sn-jnl}% Basic Springer Nature Reference Style/Chemistry Reference Style
+
+
+%%Note: the following reference styles support Namedate and Numbered referencing. By default the style follows the most common style. To switch between the options you can add or remove Numbered in the optional parenthesis. 
+%%The option is available for: sn-basic.bst, sn-vancouver.bst, sn-chicago.bst%  
+
+%%\documentclass[sn-nature]{sn-jnl}% Style for submissions to Nature Portfolio journals
+%%\documentclass[sn-basic]{sn-jnl}% Basic Springer Nature Reference Style/Chemistry Reference Style
+%%\documentclass[sn-mathphys-ay]{sn-jnl}% Math and Physical Sciences Author Year Reference Style
+%%\documentclass[sn-aps]{sn-jnl}% American Physical Society (APS) Reference Style
+%%\documentclass[sn-vancouver,Numbered]{sn-jnl}% Vancouver Reference Style
+%%\documentclass[sn-apa]{sn-jnl}% APA Reference Style 
+%%\documentclass[sn-chicago]{sn-jnl}% Chicago-based Humanities Reference Style
+
+% Paolo set up
+% \documentclass[sn-mathphys-num]{sn-jnl}% Math and Physical Sciences Numbered Reference Style 
+
+% Roberto set up
+\documentclass[sn-mathphys-num,a4paper,iicol,lineno,pdflatex]{sn-jnl-hacked}
+
+%%%% Standard Packages
+%%<additional latex packages if required can be included here>
+
+\usepackage[T1]{fontenc}
+% T1 fonts will be used to generate the final print and online PDFs,
+% so please use T1 fonts in your manuscript whenever possible.
+% Other font encondings may result in incorrect characters.
+%
+\usepackage{graphicx}
+% Used for displaying a sample figure. If possible, figure files should
+% be included in EPS format.
+%
+% If you use the hyperref package, please uncomment the following two lines
+% to display URLs in blue roman font according to Springer's eBook style:
+%\usepackage{color}
+%\renewcommand\UrlFont{\color{blue}\rmfamily}
+%
+\usepackage{hyphenat}
+\usepackage{algorithm2e}
+\usepackage{mathrsfs}%
+\usepackage{proof} 
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{caption}
+\usepackage{subcaption}
+\captionsetup{compatibility=false}
+\usepackage{scalerel}
+%\usepackage{amsmath, amssymb}
+\newcommand{\bigCup}{\mathop{\scalerel*{\Cup}{\sum}}}
+
+\usepackage{fancyvrb}
+\usepackage{xcolor}
+
+\newcommand{\defeq}{\triangleq}
+\newcommand{\nil}{\mathbf{0}}
+\usepackage{stmaryrd}
+%\input{macros}
+%\input{macros1}
+\newcommand{\rediIdH}[1]{\xrightarrow{#1}}
+%\usepackage[bookmarks,unicode,colorlinks=true]{hyperref}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning, fit}
+
+
+%%%%%% To display ORCID Logo with link, Please add below definition and copy the ORCID_Color.eps in the manuscript package %%%%%
+\makeatletter
+	\def\@citecolor{blue}%
+	\def\@urlcolor{blue}%
+	\def\@linkcolor{blue}%
+	\def\UrlFont{\rmfamily}
+	\def\orcidID#1{\smash{\href{http://orcid.org/#1}{\protect\raisebox{-1.25pt}{\protect\includegraphics{ORCID_Color.eps}}}}}
+\makeatother
+
+\newtheoremstyle{thmwithspace}% Nome dello stile
+  {5pt}% Spazio sopra
+  {5pt}% Spazio sotto
+  {\itshape}% Corpo del teorema
+  {}% Indentazione
+  {\bfseries}% Stile dell'intestazione
+  {.}% Punteggiatura dopo l'intestazione
+  { }% Spazio dopo l'intestazione
+  {}% Specifica personalizzata per l'intestazione
+
+%\theoremstyle{thmstyletwo}%
+\theoremstyle{thmwithspace}%
+\newtheorem{example}{Example}%
+\newtheorem{remark}{Remark}%
+%
+%\theoremstyle{thmstylethree}%
+\theoremstyle{thmwithspace}%
+\newtheorem{definition}{Definition}%
+\newtheorem{theorem}{Theorem}%
+\newtheorem{lemma}{Lemma}%
+\newtheorem{proposition}{Proposition}%
+\newtheorem{corollary}{Corollary}%
+
+%\raggedbottom
+%%\unnumbered% uncomment this for unnumbered level heads
+
+\begin{document}
+%
+\title[]{Slicing Analyses for Models of Alkaptonuria in Reaction Systems}
+
+%%=============================================================%%
+%% GivenName	-> \fnm{Joergen W.}
+%% Particle	-> \spfx{van der} -> surname prefix
+%% FamilyName	-> \sur{Ploeg}
+%% Suffix	-> \sfx{IV}
+%% \author*[1,2]{\fnm{Joergen W.} \spfx{van der} \sur{Ploeg} 
+	%%  \sfx{IV}}\email{iauthor@gmail.com}
+%%=============================================================%%
+
+\author*[1]{\fnm{Asma} \sur{Bendjeddou\orcidID{}}}\email{a.bendjeddou@student.unisi.it}
+
+\author*[2]{\fnm{Linda} \sur{Brodo\orcidID{0000-0002-4455-2419}}}\email{brodo@uniss.it}
+
+%\equalcont{These authors contributed equally to this work.}
+
+\author*[1]{\fnm{Moreno} \sur{Falaschi\orcidID{0000-0002-6659-3828}}}\email{moreno.falaschi@unisi.it}
+
+\author*[1]{\fnm{Caterina} \sur{Graziani\orcidID{}}}\email{caterina.graziani2@unisi.it}
+
+\affil[1]{\orgdiv{Department of Information Engineering and Mathematics}, \orgname{University of Siena}, \orgaddress{\street{Via Roma 56}, \city{Siena}, \postcode{53100}, \country{Italy}}}
+
+\affil[2]{\orgdiv{Dipartimento di Scienze Economiche e Aziendali}, \orgname{University of Sassari}, \orgaddress{\street{Via Muroni 25}, \city{Sassari}, \postcode{07100}, \country{Italy}}}
+
+
+
+%\affil[3]{\orgdiv{Department}, \orgname{Organization}, \orgaddress{\street{Street}, \city{City}, \postcode{610101}, \state{State}, \country{Country}}}
+
+%
+%\authorrunning{L. Brodo et al.}
+%\titlerunning{Attractor and Slicing Analysis Based on Reaction Systems}
+
+\input{abstract}
+%
+%
+\maketitle              % typeset the header of the contribution
+
+%
+\input{01-introduction}
+\input{02-ReactionSystems}
+\input{02bis-LTSforRS}
+\input{03-PositiveReactionSystems}
+\input{04bis-slicingRS}
+%%\input{04ter-positiveSlicing}
+\input{06-TCell-model}
+\input{05-implementation}
+\input{06bis-analysis}
+\input{07-conclusions}
+
+
+
+
+
+\backmatter
+
+\section*{Declarations}
+
+\noindent
+{\bf Ethical Approval}\\
+This is not applicable.
+ 
+\bigskip
+
+\noindent
+{\bf Competing interests}\\
+The authors have no relevant financial or non-financial interests to disclose.
+ 
+\bigskip
+
+\noindent
+{\bf Authors' contributions}\\
+The authors of this paper have contributed equally.
+ 
+\bigskip
+
+\noindent
+{\bf Funding}\\
+This research has been partially supported 
+by the Italian MUR PRIN 2022 project ``MEDICA'' (2022RNTYWZ, CUP\_B53D23013170006),  
+by the Next Generation EU programme project PNRR ECS00000017 - ``THE - Tuscany Health Ecosystem'' - Spoke 3 - CUP B63C22000680007, and Spoke 6 - CUP I53C22000780001, 
+by the Italian MUR PRIN PNRR 2022 project ``DELICE'' \emph{Decentralized Ledgers in Circular Economy} (P20223T2MF),
+by the Italian MUR PRIN 2022 PNRR project \emph{Resource Awareness in Programming: Algebra, Rewriting, and Analysis} (P2022HXNSC),
+by the Next Generation EU programme project PNRR “SEcurity and RIghts In the CyberSpace - SERICS” (PE00000014 - CUP H73C2200089001),
+and by the INdAM--GNCS projects CUP E53C22001930001 and CUP E53C24001950001.
+
+
+\bigskip
+
+\noindent
+{\bf Availability of data and materials}\\
+Data Availability Statement: No Data associated in the manuscript.
+
+\bigskip
+
+\noindent
+{\bf Code availability}\\
+The source code of all software tools and scripts described in this paper, as well as the BioReSolve specifications of the T Cell differentiation models presented as case study are freely available at \url{https://github.com/Unipisa/TCell-AttractorsSlicingAnalyses/}.
+
+
+
+%%===========================================================================================%%
+%% If you are submitting to one of the Nature Portfolio journals, using the eJP submission   %%
+%% system, please include the references within the manuscript file itself. You may do this  %%
+%% by copying the reference list from your .bbl file, paste it into the main manuscript .tex %%
+%% file, and delete the associated \verb+\bibliography+ commands.                            %%
+%%===========================================================================================%%
+
+\bibliography{references}% common bib file
+%% if required, the content of .bbl file can be included here once bbl is generated
+%%\input sn-article.bbl
+
+
+\begin{appendices}
+
+\input{A1-appendix}
+
+\end{appendices}
+
+
+
+\end{document}
+

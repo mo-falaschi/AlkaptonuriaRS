@@ -1,0 +1,560 @@
+% !TEX root = ./NaCo_2025.tex
+
+\section{Dynamic Negative Slicing}\label{subsec:NegativeSlicing}
+
+In order to account for negative dependencies (i.e., dependencies from entities that have to be absent) the slicing approach defined in the previous section requires the RS under analysis to be translated into positive form. Such a translation can be computationally expensive and could generate a number of new reactions that is exponential in the size of the original RS. As a consequence, in this section we propose an alternative slicing approach that captures negative dependencies by working on the original RS specification, without translating it into positive form. The idea is to extend the Trace Slicer algorithm in order to add (dynamically) an entity in negative form in the sliced trace every time the absence of such an entity was necessary for the application of a reaction. Those entities are then traced back by looking for all of the reactions whose non-application caused them to be absent.
+The new slicing approach, called Dynamic Negative Trace Slicer, is formalized in Algorithm~\ref{algCxtDep:negative_slicer}.
+
+\begin{algorithm}[t]
+	{\footnotesize
+		\KwIn{- a reaction system $\mathcal{A}$\qquad\qquad\qquad\qquad\qquad\qquad\qquad
+		- a trace $T=\frac{D_0}{C_0}\rediIdH{N_1} \cdots \rediIdH{N_m}\frac{D_m}{C_m}$
+			
+			\qquad\quad\ - a marking $D_{\sigma} \subseteq D_m$}    
+		\KwOut{ a sliced trace possibily extended with negative entities $\frac{\mathbf{D'_0}}{\mathbf{C'_0}}\rediIdH{N'_1} \cdots \rediIdH{N'_m}\frac{D_{\sigma}}{C_m}$}
+		
+		\Begin{
+			{\bf let} $\mathbf{D'_m} = D_{\sigma}$ \\
+			\For{i = $m$ to $1$}{
+				{\bf let} $\mathbf{D'_{i-1}} = \varnothing \wedge \mathbf{C'_{i-1}} = \varnothing \wedge  N'_{i} = \varnothing$\\
+%				\For{$j \in N_{i}$ where $r_j = (R_j,I_j,P_j)$, such that $(D'_i \cap P_j \neq \varnothing)$}{
+				\For{$r_j = (R_j,I_j,P_j) \in N_{i}$ such that $(\mathbf{D'_i} \cap P_j \neq \varnothing)$}{
+					{\bf let} $N'_{i} = N'_{i} \cup \{j\}$\\
+					%{\bf if} $\neg en_{r_j}(D_{i-1})$, 
+					%{\bf then}\\
+					{\bf let} $\mathbf{C'_{i-1}} = \mathbf{C'_{i-1}} \cup (R_j \cap S_C) \cup (\overline{I_j \cap S_C})$\\ 
+					{\bf let} $\mathbf{D'_{i-1}} = \mathbf{D'_{i-1}} \cup (R_j \cap S_D) \cup (\overline{I_j \cap S_D})$\\
+					%{\bf else} $D'_{i-1} = D'_{i-1} \cup R_j$
+				}
+				\For{$r_j = (R_j,I_j,P_j) \not\in N_{i}$, such that $(\mathbf{D'_i} \cap \overline{P_j} \neq \varnothing)$}{
+					%{\bf let} $D'_{i-1} = D'_{i-1} \cup \{\bar{a} \mid a \in R_j \setminus (D_{i-1}\cup C_{i-1})\} \cup (D_{i-1} \cap I_j)$
+					{\bf let} $\mathbf{C'_{i-1}} = \mathbf{C'_{i-1}} \cup (\overline{(R_j \cap S_C)\setminus C_{i-1}}) \cup (I_j \cap C_{i-1})$\\ 
+					{\bf let} $\mathbf{D'_{i-1}} = \mathbf{D'_{i-1}} \cup (\overline{(R_j \cap S_D)\setminus D_{i-1}}) \cup (I_j \cap D_{i-1})$\\ 
+				}
+			}
+		}
+	}
+	\caption{Dynamic Negative Trace Slicer $\mathit{ns}(\mathcal{A},T,D_{\sigma})$.}
+		\label{algCxtDep:negative_slicer}
+\end{algorithm}
+
+\paragraph{Dynamic Negative Slicing Algorithm} 
+
+The dynamic negative slicing Algorithm~\ref{algCxtDep:negative_slicer} follows the same scheme as the slicing Algorithm~\ref{algCxtDep:slicer}, by computing with backward iteration the slice at step $i-1$ from the one at step $i$.
+
+The first inner loop deals with the reactions $N_i$ applied at the step $i$: the difference w.r.t. Algorithm~\ref{algCxtDep:slicer} is the inclusion of the negative versions of inhibitors $\overline{I_j}$ in the slice $\frac{\mathbf{D'_{i-1}}}{\mathbf{C'_{i-1}}}$, partitioned according to $S_C$ and $S_D$, respectively. In fact, the reaction $r_j$ that is responsible for the production of the entities in $\mathbf{D'_i} \cap P_j \neq \varnothing$ is enabled thanks to the presence of its reactants $R_j$ and to the absence of its inhibitors $I_j$, which are recorded as negative entities $\overline{I_j}$.
+
+The second inner loop deals with the causes of negative dependencies. To this aim, let us remind that a negative entity $\overline{\mathsf{a}}\in \mathbf{D'_i}$ means that the absence of $\mathsf{a}$ must be tracked. Thus, we take any reaction $r_j$ such that could have produced $\mathsf{a}$ but was not enabled (i.e., such that $r_j = (R_j,I_j,P_j) \not\in N_{i}$ and $\mathbf{D'_i} \cap \overline{P_j} \neq \varnothing$) and record the reasons why it was not enabled: it could be because some of its reactants were absent in $W_{i-1}=D_{i-1}\cup C_{i-1}$ or because some of its inhibitors were present in $W_{i-1}$. Correspondingly we add  the negative causes $R_j\setminus W_{i-1}$ and the positive causes $I_j\cap W_{i-1}$ to the slice, partitioned according to $S_C$ and $S_D$.
+
+\begin{example}[The slice $\mathit{ns}(\mathcal{A}_{\mathrm{toy}},T,D_{\sigma})$]\label{ex:dntstoy}
+Let us supply as input to the Dynamic Negative Trace Slicer algorithm the trace $T$ from Example~\ref{ex:ex3bis}:
+
+\smallskip
+\noindent
+\resizebox{0.49\textwidth}{!}{
+$
+\textstyle
+\frac{\{\mathsf{il23r},\mathsf{il21}\}}{\{\mathsf{tcr}\}}
+\xrightarrow{\{3,4,6\}}
+\frac{\{ \mathsf{il21r},\mathsf{stat3},\mathsf{nfat}\}}{\{\mathsf{il27}\}}
+\xrightarrow{\{7\}}
+\frac{ \{\mathsf{stat1}\}}   {\varnothing}
+\xrightarrow{\{8\}}
+\frac{ \{\mathsf{tbet}\}}   {\varnothing}
+$
+}
+
+\smallskip
+
+\noindent
+The result of $\mathit{ns}(\mathcal{A}_{\mathrm{toy}},T,D_{\sigma})$ spells out the positive and negative dependencies that are responsible for the production of the entity $\mathsf{tbet}$. Then, we obtain as output the slice similar to the one in Example~\ref{ex:slicingPos}, 
+where the numbering of the reactions refers to that in Example~\ref{ex:ex1}, namely
+%\textcolor{red}{CHECK: questo algoritmo non viene applicato sulla versione positiva, quindi le reazioni sono le stesse}:
+
+\smallskip
+
+\noindent
+\resizebox{0.49\textwidth}{!}{
+$
+\textstyle
+\frac{\{\overline{\mathsf{foxp3}},\overline{\mathsf{il6}}\}}{\{\mathsf{tcr}\}}
+\overset{\{6\}}{\to}
+%\xrightarrow{\{6\}}
+\frac{\{\overline{\mathsf{il6r}},\overline{\mathsf{tgfbr}},\mathsf{nfat}\}}{\{\mathsf{il27}\}}
+\overset{\{7\}}{\to}
+%\xrightarrow{\{7\}}
+\frac{ \{\overline{\mathsf{foxp3}},\overline{\mathsf{rorgt}},\mathsf{stat1}\}}   {\varnothing}
+\overset{\{8\}}{\to}
+%\xrightarrow{\{8\}}
+\frac{ \{\mathsf{tbet}\}}   {\varnothing}
+$
+}
+
+\smallskip
+
+\noindent
+This is because, for example, the production of $\mathsf{tbet}$ is caused by the enabling of the reaction $r_8$ whose inhibitors $\mathsf{foxp3}$ and $\mathsf{rorgt}$ are then recorded in $\mathbf{D'_2}$ in the form of negative dependencies.
+At the next iteration it is discovered that no reaction is responsible for the missing production of $\mathsf{foxp3}$, which does not appear as a product of any reaction although $\mathsf{foxp3}\in S_D$. Instead $\mathsf{rorgt}$ could have been produced by $r_1$ or $r_2$, but the first is disabled by the absence of both $\mathsf{tgfbr}$  and $\mathsf{il6r}$ and the second by the absence of $\mathsf{tgfbr}$, which are thus recorded in $\mathbf{D'_1}$.
+Finally, no reaction is responsible for the missing production of $\mathsf{tgfbr}$, because, alike $\mathsf{foxp3}$, the entity $\mathsf{tgfbr}\in S_D$ does not appear as a product of any reaction.
+Instead, $\mathsf{il6r}$ could have been produced only by $r_5$ which is disabled by the absence of $\mathsf{il6}$, which must be recorded in $\mathbf{D'_0}$.
+The absence of $\mathsf{foxp3}$ is also recorded in $\mathbf{D'_0}$ because it is required in order to enable $r_6$ and produce $\mathsf{nfat}\in\mathbf{D'_1}$.
+%
+%
+%
+%\begin{itemize}
+%\item the context must provide the entity $\mathsf{tcr}$  in $\mathbf{C}_0$,and
+%the entity $\mathsf{il27}$  in $\mathbf{C}_1$:\\ $[[\mathsf{tcr}],[\mathsf{il27}],[]]$;
+%\item the computed reaction products show the entities that must be present: $\mathsf{nfat}$
+%in $\mathbf{D}_1$, and $\mathsf{stat1}$ in $\mathbf{D}_2$; and an overset of the entities
+%that must be absent: $\{\overline{\mathsf{foxp3}},\overline{\mathsf{il6}}\}$ in  $\mathbf{D}_0$,
+%$\{\overline{\mathsf{il6r}},\overline{\mathsf{tgfbr}}\}$ in $\mathbf{D}_1$, and 
+%$\{\overline{\mathsf{foxp3}},\overline{\mathsf{rorgt}}\}$ in $\mathbf{D}_2$:\\
+% $[[\overline{\mathsf{foxp3}},\overline{\mathsf{il6}}],$\\
+% $[\overline{\mathsf{il6r}},\overline{\mathsf{tgfbr}},\mathsf{nfat}],\\$
+% $[\overline{\mathsf{foxp3}},\overline{\mathsf{rorgt}},\mathsf{stat1}],$\\
+% $[\mathsf{tbet}]]$
+%\end{itemize}
+\end{example}
+
+\subsection{Comparing Slicing Approaches}\label{subsec:comparing-slicing-approaches}
+
+The general problem we would like to solve can be formulated in terms of explainability:
+given a computational witness of some phenomenon, like a trace that ends up with the production of some given entities, we would like to isolate a set of dependencies that explain the occurrence of the observed phenomenon.
+
+In the previous sections, we have witnessed that different slicing techniques applied over equivalent RSs can return different results that can be useful to focus on the chain of reactions that produced the phenomenon. Here we need to understand which guarantees are provided and which sliced trace is more convenient for us.
+In the following we show that the slicing of minimized positive RSs offers the best guarantees.
+
+\begin{remark}
+It is worth remarking that the behaviour of RSs is in general not monotone, in the sense that $W\subseteq W'$ does not necessarily imply $\mathit{res}_{A}(W) \subseteq \mathit{res}_{A}(W')$. This is due to the presence of inhibitors: clearly the reaction $r=(R,I,P)$ is enabled in the set $R$, but not in the set $R\cup I\supseteq R$ when $I\neq \varnothing$. Positive RSs exhibit a monotone behaviour just because their reactions have empty sets of inhibitors.
+\end{remark}
+
+
+%TODO:
+%\begin{itemize}
+% \item Slicing applied to PRS is more informative (example as in PRS paper?)
+% \item Definition of Negative Slicing algorithm working on general RS
+% \item Comparison of the two approaches
+% \item The role of minimization: a non minimized Reaction System includes redundant rules that, if executed, during slicing analysis may suggest dependencies that are actually irrelevant. While the standard slicing algorithm can be applied to a minimized positive reaction system producing only relevant dependencies, the new slicing algorithm, in order to determine dependencies for entities required to be absent, does not perform any minimization. Hence, the returned dependencies are an over approximation of the relevant ones, and coincide to the ones obtained by the standard slicing algorithm applied to a non minimized positive reaction system. 
+%\end{itemize}
+
+%<<<<<<< HEAD
+%\begin{algorithm}[t]
+%	{\scriptsize
+%		\KwIn{- a trace $\frac{D_0}{C_0}\rediIdH{N_1} \cdots \rediIdH{N_m}\frac{D_m}{C_m}$
+%			
+%			\qquad\quad\ - a marking $D_{\sigma} \subseteq D_m$}    
+%		\KwOut{ a sliced trace $\frac{D'_0}{C'_0}\rediIdH{N'_1} \cdots \rediIdH{N'_m}\frac{D_{\sigma}}{C_m}$}
+%		
+%		\Begin{
+%			{\bf let} $D'_m = D_{\sigma}$ \\
+%			\For{i = $m$ to $1$}{
+%				{\bf let} $D'_{i-1} = \varnothing \wedge C'_{i-1} = \varnothing \wedge  N'_{i} = \varnothing$\\
+%				\For{$j \in N_{i}$ where $r_j = (R_j,I_j,P_j)$, such that $(D'_i \cap P_j \neq \varnothing)$}{
+%					{\bf let} $N'_{i} = N'_{i} \cup \{j\}$\\
+%					{\bf if} $\neg en_{r_j}(D_{i-1})$, 
+%					{\bf then} $C'_{i-1} = C'_{i-1} \cup (R_j \backslash D_{i-1}) \wedge D'_{i-1} = D'_{i-1} \cup \{R_j \cap D_{i-1}\}$ \\
+%					{\bf else} $D'_{i-1} = D'_{i-1} \cup R_j$
+%				}
+%				\For{$r_j = (R_j,I_j,P_j)$ {\bf NOT IN} $N_{i}$, such that $(\overline{D'_i} \cap P_j \neq \varnothing)$}{
+%					{\bf let} $D'_{i-1} = D'_{i-1} \cup \{\bar{a} \mid a \in R_j \setminus (D_{i-1}\cup C_{i-1})\} \cup (D_{i-1} \cap I_j)$
+%				}
+%			}
+%		}
+%	}
+%	\caption{Dynamic Positive Trace Slicer, where $\overline{X}$ denotes the subset of $X$ containing all its negative entities}
+%		\label{algCxtDep:positive_slicer}
+%\end{algorithm}
+%
+%=======
+%>>>>>>> 3a359b34426efd25c86ed4790d5b13d4623ade9a
+
+In order to compare the different notions of slicing, let us introduce a few notations. Given a RS $\mathcal{A}$ and its positive version $\mathcal{A}^+$ obtained from the encoding defined in Definition~\ref{def:RStoPRS}, as  mentioned in Section~\ref{min}, we denote with $\mu(\mathcal{A})$ and $\mu(\mathcal{A}^+)$ the RS and the PRS obtained by logically minimizing the reactions in $\mathcal{A}$ and $\mathcal{A}^+$, respectively. Moreover, given a trace $T= \frac{D_0}{C_0}\rediIdH{N_1} \frac{D_1}{C_1} \rediIdH{N_2} \cdots \rediIdH{N_m}\frac{D_m}{C_m}$ obtained from a reaction system $\mathcal{A}$, we denote with $T_\mu= \frac{D_0}{C_0}\rediIdH{N_1'} \frac{D_1'}{C_1} \rediIdH{N_2'} \cdots \rediIdH{N_m'}\frac{D_m'}{C_m}$ the trace obtained from $\mu(\mathcal{A})$ by starting with the same initial entities $D_0$ and by assuming the same context sequence $C_0,\ldots,C_m$ to be provided. Note that since minimization results into an equivalent RS, it holds $D_i' = D_i$ for every $i \in [1,m]$, while $N_i$ and $N_i'$ are in general different.\footnote{Since minimization removes redundant reactions, one could expect that $N'_i\subseteq N_i$, but minimization can also replace a set of reactions with a new simpler reaction, which can then appear in $N'_i$.} 
+
+Similarly, given the same trace $T$, we denote with $T^+=
+\textstyle
+\frac{\mathbf{D_0}}{\mathbf{C_0}}
+\xrightarrow{N'_1}
+\frac{\mathbf{D_1}}{\mathbf{C_1}}
+\xrightarrow{N'_2}
+\cdots
+\xrightarrow{N'_m}
+\frac{\mathbf{D_m}}{\mathbf{C_m}}
+$
+the trace obtained from $\mu(\mathcal{A}^+)$ by starting with the initial entities $\mathbf{D_0}$ obtained by adding to $D_0$ the negative versions of the internal entities that are not present in $D_0$, and by assuming a context sequence $\mathbf{C_0},\ldots,\mathbf{C_m}$ obtained by adding negative versions of the contextual entities not present in each element of $C_0,\ldots,C_m$. The behavioral correspondence between $\mathcal{A}$ and $\mathcal{A}^+$ guaranteed by the encoding defined in Definition~\ref{def:RStoPRS} ensures that it holds 
+$\mathbf{D}_i=D_i\cup \overline{(S_D\setminus D_i)}$
+and
+$\mathbf{C}_i=C_i\cup \overline{(S_C\setminus C_i)}$
+for any $i\in[0,m]$.
+
+\begin{definition}[Trace Partial Order, $\leq$]\label{def:trace-partial-order}
+Given two RSs $\mathcal{A}_1 = (S_1,A_1)$ and $\mathcal{A}_2 = (S_2,A_2)$ with $S_1 \cap S_2 \neq \varnothing$, and two traces $T_1$ and $T_2$ obtained from $\mathcal{A}_1$ and $\mathcal{A}_2$, respectively, and such that\\ 
+$T_1 = \frac{D_0^1}{C_0^1}\rediIdH{N_1^1} \cdots \rediIdH{N_m^1}\frac{D_m^1}{C_m^1}$ and\\  
+$T_2 = \frac{D_0^2}{C_0^2} \rediIdH{N_1^2} \cdots \rediIdH{N_m^2} \frac{D_m^2}{C_m^2}$,\\ 
+we have that $T_1 \leq T_2$ if and only if for every $i \in [0,m]$ it holds $D_i^1 \subseteq D_i^2$ and $C_i^1 \subseteq C_i^2$. We write $T_1 \equiv T_2$ when $T_1 \leq T_2$ and $T_2 \leq T_1$.
+\end{definition}
+
+From the previous discussion, it follows immediately that for any trace $T$ it holds $T_\mu\equiv T\leq T^+\equiv T^+_\mu$.
+
+
+
+
+
+%\begin{lemma}
+%Given two traces $T_1$ and $T_2$ such that $T_1 \leq T_2$ defined as in Definition \ref{def:trace-partial-order}, if they are both obtained from the same RS $\mathcal{A}$, then for every $i \in [1,m]$ it holds $N_i^1 \subseteq N_i^2$.  
+%\end{lemma}
+%
+%\begin{proof}
+%If the RS is the same, and in $\frac{D_{(i-1)}^1}{C_{(i-1)}^1}$ the enabled reactions are those in $N_i^1$, then in $\frac{D_{(i-1)}^2}{C_{(i-1)}^2}$ with $D_{(i-1)}^1 \subset D_{(i-1)}^2$ and $C_{(i-1)}^1 \subset C_{(i-1)}^2$, at least the same reactions are enabled, hence $N_i^1 \subseteq N_i^2$.
+%\end{proof}
+
+
+
+\begin{figure}
+\begin{center}
+%    \begin{tikzpicture}
+%        
+%        % Nodi 
+%        \node (NS1) {$\mathit{ns}(\mu(\mathcal{A}),T_{\mu},D_{\sigma})$};
+%        \node (NS2) [right=of NS1] {$\mathit{ns}(\mathcal{A},T,D_{\sigma})$};
+%        \node (NSM1) [below=of NS1] {$\mathit{ns}(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma})$};
+%        \node (NSM2) [below=of NS2] {$\mathit{ns}(\mathcal{A}^+,T^+,D_{\sigma})$};
+%        \node (SM1)  [below=of NSM1] {$s(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma})$};
+%        \node (SM2)  [below=of NSM2] {$s(\mathcal{A}^+,T^+,D_{\sigma})$};
+%        \node (S1)  [below=of SM1] {$s(\mu(\mathcal{A}),T_{\mu},D_{\sigma})$};
+%        \node (S2)  [below=of SM2] {$s(\mathcal{A},T,D_{\sigma})$};
+%        
+%        % Equivalenza
+%        \draw (NS2) -- node[midway, right] {\rotatebox{90}{$\equiv$}} (NSM2);
+%        \draw (NS2) -- node[midway, left] {(10)} (NSM2);
+%
+%        \draw (NSM1) -- node[midway, left] {\rotatebox{90}{$\equiv$}} (SM1);
+%        \draw (NSM1) -- node[midway, right] {(6)} (SM1);
+%
+%        \draw (NSM2) -- node[midway, right] {\rotatebox{90}{$\equiv$}} (SM2);
+%        \draw (NSM2) -- node[midway, left] {(5)} (SM2);
+%        
+%        % Relazioni d'ordine
+%        \draw (NS1) -- node[midway, above] {$\leq$} (NS2);
+%        \draw (NS1) -- node[midway, below] {(7)} (NS2);
+%
+%        \draw (NS1) -- node[midway, left] {\rotatebox{90}{$\leq$}} (NSM1);
+%        \draw (NS1) -- node[midway, right] {(9)} (NSM1);
+%
+%        \draw (NSM1) -- node[midway, above] {$\leq$} (NSM2);
+%        \draw (NSM1) -- node[midway, below] {(8)} (NSM2);
+%
+%        \draw (SM1) -- node[midway, above] {$\leq$} (SM2);
+%        \draw (SM1) -- node[midway, below] {(2)} (SM2);
+%
+%        \draw (SM1) -- node[midway, left] {\rotatebox{90}{$\leq$}} (S1);
+%        \draw (SM1) -- node[midway, right] {(4)} (S1);
+%
+%        \draw (SM2) -- node[midway, right] {\rotatebox{90}{$\leq$}} (S2);
+%        \draw (SM2) -- node[midway, left] {(3)} (S2);
+%
+%        \draw (S1) -- node[midway, above] {$\leq$} (S2);
+%        \draw (S1) -- node[midway, below] {(1)} (S2);
+%        
+%        % Rettangolo tratteggiato attorno a S3 e S4
+%	\node[draw, dashed, fit=(NS1) (NS2) (SM1) (SM2), inner sep=0.2cm, label=above:{\small \textit{capture negative dependencies}}] {};
+%        \node[draw, dashed, fit=(S1) (S2), inner sep=0.2cm, label=below:{\small \textit{miss negative dependencies}}] {};
+%        
+%    \end{tikzpicture}
+
+\begin{tikzpicture}[node distance=2cm and 3.5cm] % distanza verticale e orizzontale
+	
+	% Nodi con coordinate griglia (colonna, riga)
+	\node (NS1) at (0,6) {$\mathit{ns}(\mu(\mathcal{A}),T_{\mu},D_{\sigma})$};
+	\node (NS2) at (4,6) {$\mathit{ns}(\mathcal{A},T,D_{\sigma})$};
+	
+	\node (NSM1) at (0,4) {$\mathit{ns}(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma})$};
+	\node (NSM2) at (4,4) {$\mathit{ns}(\mathcal{A}^+,T^+,D_{\sigma})$};
+	
+	\node (SM1) at (0,2) {$s(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma})$};
+	\node (SM2) at (4,2) {$s(\mathcal{A}^+,T^+,D_{\sigma})$};
+	
+	\node (S1) at (0,0) {$s(\mu(\mathcal{A}),T_{\mu},D_{\sigma})$};
+	\node (S2) at (4,0) {$s(\mathcal{A},T,D_{\sigma})$};
+	
+	% Equivalenze verticali
+	\draw (NS2) -- node[midway, right] {\rotatebox{90}{$\equiv$}} (NSM2);
+	\draw (NS2) -- node[midway, left] {(10)} (NSM2);
+	
+	\draw (NSM1) -- node[midway, left] {\rotatebox{90}{$\equiv$}} (SM1);
+	\draw (NSM1) -- node[midway, right] {(6)} (SM1);
+	
+	\draw (NSM2) -- node[midway, right] {\rotatebox{90}{$\equiv$}} (SM2);
+	\draw (NSM2) -- node[midway, left] {(5)} (SM2);
+	
+	% Relazioni d'ordine orizzontali e verticali
+	\draw (NS1) -- node[midway, above] {$\leq$} (NS2);
+	\draw (NS1) -- node[midway, below] {(7)} (NS2);
+	
+	\draw (NS1) -- node[midway, left] {\rotatebox{90}{$\leq$}} (NSM1);
+	\draw (NS1) -- node[midway, right] {(9)} (NSM1);
+	
+	\draw (NSM1) -- node[midway, above] {$\leq$} (NSM2);
+	\draw (NSM1) -- node[midway, below] {(8)} (NSM2);
+	
+	\draw (SM1) -- node[midway, above] {$\leq$} (SM2);
+	\draw (SM1) -- node[midway, below] {(2)} (SM2);
+	
+	\draw (SM1) -- node[midway, left] {\rotatebox{90}{$\leq$}} (S1);
+	\draw (SM1) -- node[midway, right] {(4)} (S1);
+	
+	\draw (SM2) -- node[midway, right] {\rotatebox{90}{$\leq$}} (S2);
+	\draw (SM2) -- node[midway, left] {(3)} (S2);
+	
+	\draw (S1) -- node[midway, above] {$\leq$} (S2);
+	\draw (S1) -- node[midway, below] {(1)} (S2);
+	
+	% Rettangoli tratteggiati
+	\node[draw, dashed, fit=(NS1)(NS2)(SM1)(SM2), inner sep=0.3cm, label=above:{\small \textit{capture negative dependencies}}] {};
+	\node[draw, dashed, fit=(S1)(S2), inner sep=0.3cm, label=below:{\small \textit{miss negative dependencies}}] {};
+	
+\end{tikzpicture}
+
+
+\end{center}
+\caption{Given a RS $\mathcal{A}$ one of its traces $T$ and a set of marked entities $D_{\sigma}$ the figure compares the output of the two slicing algorithms when executed on the ordinary RS $\mathcal{A}$ and its positive version $\mathcal{A}^+$ with or without minimization $\mu$.}\label{fig:slicing-relationships}
+\end{figure}
+
+\begin{theorem}[Slicing relationships]\label{thm:slicing_relationships}
+	Given a RS $\mathcal{A}$, a trace $T$ and a marking $D_{\sigma}$, all the relationships summarized by the diagram in Fig.~\ref{fig:slicing-relationships} hold.
+\end{theorem}
+\begin{proof}
+Let us assume
+
+\begin{itemize}
+\item
+$T= \frac{D_0}{C_0}\rediIdH{N_1} \frac{D_1}{C_1} \rediIdH{N_2} \cdots \rediIdH{N_m}\frac{D_m}{C_m}$,
+\item
+$T_\mu= \frac{D_0}{C_0}\rediIdH{M_1} \frac{D_1}{C_1} \rediIdH{M_2} \cdots \rediIdH{M_m}\frac{D_m}{C_m}$,
+\item
+$T^+=
+\textstyle
+\frac{\mathbf{D_0}}{\mathbf{C_0}}
+\xrightarrow{N^+_1}
+\frac{\mathbf{D_1}}{\mathbf{C_1}}
+\xrightarrow{N^+_2}
+\cdots
+\xrightarrow{N^+_m}
+\frac{\mathbf{D_m}}{\mathbf{C_m}}
+$, and
+\item
+$T^+_\mu=
+\textstyle
+\frac{\mathbf{D_0}}{\mathbf{C_0}}
+\xrightarrow{M^+_1}
+\frac{\mathbf{D_1}}{\mathbf{C_1}}
+\xrightarrow{M^+_2}
+\cdots
+\xrightarrow{M^+_m}
+\frac{\mathbf{D_m}}{\mathbf{C_m}}
+$ 
+\end{itemize}
+
+\noindent
+with $T_\mu\equiv T\leq T^+\equiv T^+_\mu$, 
+as $\mathbf{D}_i=D_i\cup \overline{(S_D\setminus D_i)}$
+and $\mathbf{C}_i=C_i\cup \overline{(S_C\setminus C_i)}$.
+In order to prove the relation between the output of any two slicings in Fig.~\ref{fig:slicing-relationships} we focus on a generic iteration $i$, because we can then extend the relation inductively to the whole trace.
+
+We consider the various cases separately following the same pattern, which can be summarized as follows: given $T \leq \hat{T}$ we want to prove that $T' \leq \hat{T}'$, where $T'$ is the slice returned by the slicing $s_1$ applied to $T$ and $\hat{T}'$ is the slice returned by the slicing $s_2$ applied to $\hat{T}$. To this aim we show that for every transition $\frac{D_{i-1}}{C_{i-1}}\xrightarrow{N_i}\frac{D_{i}}{C_{i}}$ of $T$ and $\frac{\hat{D}_{i-1}}{\hat{C}_{i-1}}\xrightarrow{\hat{N}_i}\frac{\hat{D}_{i}}{\hat{C}_{i}}$ of $\hat{T}$, if $\frac{D'_i}{C'_i}\leq \frac{\hat{D}'_i}{\hat{C}'_i}$ we then have $\frac{D'_{i-1}}{C'_{i-1}}\leq \frac{\hat{D}'_{i-1}}{\hat{C}'_{i-1}}$, where the primed versions denote the output of the slicing algorithms.
+As for $i=m$ we always have $\frac{D'_m}{C'_m}=\frac{D_{\sigma}}{\varnothing}= \frac{\hat{D}'_m}{\hat{C}'_m}$ the property can then be trivially extended to the whole sliced trace $T'$ returned from $s_1$ and $\hat{T}'$ returned from $s_2$.
+As a matter of notation, we leave implicit that $W_i \defeq D_i \cup C_i$ and $\hat{W}_i \defeq \hat{D}_i \cup \hat{C}_i$ for any $i\in [0,m]$.
+The proof details are spelled out for $D'_i$ components, but the case of context components $C'_i$ is similar.
+
+\subparagraph{1) $T' = s(\mu(\mathcal{A}),T_{\mu},D_{\sigma}) \leq \hat{T}' = s(\mathcal{A},T,D_{\sigma})$}
+Since $T_\mu\equiv T$, we have $\frac{\hat{D}_{i}}{\hat{C}_{i}} = \frac{D_{i}}{C_{i}}$ for every $i\in[0,m]$. 
+Let us take $\mathsf{a}\in D'_{i-1}$ and prove that $\mathsf{a}\in \hat{D}'_{i-1}$.
+Since $\mathsf{a}\in D'_{i-1}$, it must be the reactant of some reaction $r_j=(R_j,I_j,P_j)$ such that  $\mathit{en}_{r_j}(W_{i-1})$ and $D'_i\cap P_j\neq \varnothing$. Since $D'_i\subseteq \hat{D}'_i$ then $\hat{D}'_i\cap P_j\neq \varnothing$. Since $r_j$ is in $\mu(\mathcal{A})$ it means that there exists some  reaction $r=(R,I,P_j)$ in $\mathcal{A}$ such that $R_j \subseteq R$ and $I_j\subseteq I$, with  $r$ enabled at $\hat{W}_{i-1}$. 
+Therefore, $\mathsf{a}\in R$ is added to $\hat{D}'_{i-1}$.
+
+ 
+\subparagraph{2) $T' = s(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma}) \leq \hat{T}' = s(\mathcal{A}^+,T^+,D_{\sigma})$}
+This case is completely analogous to the previous one, except for the fact that we consider Positive RSs. 
+
+\subparagraph{3) $T' = s(\mathcal{A},T,D_{\sigma}) \leq \hat{T}' = s(\mathcal{A}^+,T^+,D_{\sigma})$}
+We have 
+$\hat{D}_i = D_i\cup \overline{(S_D\setminus D_i)}$ and 
+$\hat{C}_i =C_i\cup \overline{(S_C\setminus C_i)}$
+for every $i\in[0,m]$. 
+Let us take $\mathsf{a}\in D'_{i-1}$ and prove that $\mathsf{a}\in \hat{D}'_{i-1}$.
+Since $\mathsf{a}\in D'_{i-1}$, it must be the reactant of some reaction $r_j=(R_j,I_j,P_j)$ such that $\mathit{en}_{r_j}(W_{i-1})$ and $D'_i\cap P_j\neq \varnothing$. Since $D'_i\subseteq \hat{D}'_i$ then $\hat{D}'_i\cap P_j\neq \varnothing$. Since $r_j$ is in $\mathcal{A}$ it means that there exists some  positive reaction $r=(R_j\cup\overline{I_j},P_j)$ in $\mathcal{A}^+$ that is enabled at $\hat{W}_{i-1}$. Therefore, $\mathsf{a}\in R_j\subseteq R_j\cup\overline{I_j}$ is added to $\hat{D}'_{i-1}$.
+
+\subparagraph{4) $T' = s(\mu(\mathcal{A}),T_{\mu},D_{\sigma}) \leq \hat{T}' = s(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma})$}
+We have 
+$\hat{D}_i = D_i\cup \overline{(S_D\setminus D_i)}$ and 
+$\hat{C}_i =C_i\cup \overline{(S_C\setminus C_i)}$
+for every $i\in[0,m]$. 
+Let us take $\mathsf{a}\in D'_{i-1}$ and prove that $\mathsf{a}\in \hat{D}'_{i-1}$.
+Since $\mathsf{a}\in D'_{i-1}$, it must be the reactant of some reaction $r_j=(R_j,I_j,P_j)$ such that $\mathit{en}_{r_j}(W_{i-1})$ and $D'_i\cap P_j\neq \varnothing$. Since $D'_i\subseteq \hat{D}'_i$ then $\hat{D}'_i\cap P_j\neq \varnothing$. Since $r_j$ is in $\mu(\mathcal{A})$ it means that there exists some  positive reaction $r=(R\cup\overline{I},P)$ in $\mathcal{A}^+$ that is enabled at $\hat{W}_{i-1}$. 
+Therefore, $\mathsf{a}\in R\subseteq R\cup \overline{I}$ is added to $\hat{D}'_{i-1}$.
+
+
+\subparagraph{5) $T' = s(\mathcal{A}^+,T^+,D_{\sigma}) \equiv \hat{T}' = \mathit{ns}(\mathcal{A}^+,T^+,D_{\sigma})$}
+Since the equivalence relation $\equiv$ is considered instead of the order relation $\leq$, we simply assume that $\frac{D'_i}{C'_i}= \frac{\hat{D}'_i}{\hat{C}'_i}$ in order to prove that $\frac{D'_{i-1}}{C'_{i-1}}= \frac{\hat{D}'_{i-1}}{\hat{C}'_{i-1}}$.
+Since $\mathcal{A}^+$ is a Positive RS, all sets $I_j$ appearing in the Dynamic Negative Trace Slicer are empty. Therefore the first inner loop behaves exactly as the loop in the ordinary Trace Slicer and cannot add negative entities to $D'_i$ and $\hat{D}'_i$. Moreover, the second inner loop becomes vacuous because the condition $\mathbf{D'_i}\cap \overline{P_j}\neq \varnothing$ is never met, from which we conclude that $D'_{i-1}=\hat{D}'_{i-1}$.
+
+\subparagraph{6) $T'\!=\! s(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma}) \equiv \hat{T}'\! =\! \mathit{ns}(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma})$}
+This case is completely analogous to the previous one and thus omitted. 
+
+\subparagraph{7) $T' = \mathit{ns}(\mu(\mathcal{A}),T_{\mu},D_{\sigma}) \leq \hat{T}' = \mathit{ns}(\mathcal{A},T,D_{\sigma})$}
+Since $T_\mu\equiv T$, we have $\frac{\hat{D}_{i}}{\hat{C}_{i}} = \frac{D_{i}}{C_{i}}$ for every $i\in[0,m]$. 
+Let us take $\mathbf{a}\in D'_{i-1}$ and prove that $\mathbf{a}\in \hat{D}'_{i-1}$.
+We consider separately the case of positive entities and negative ones.
+\begin{itemize}
+\item
+If $\mathbf{a}$ is a positive entity $\mathsf{a}\in D'_{i-1}$, there are two possibilities: it can be the reactant of some enabled reaction $r_j=(R_j,I_j,P_j)$ such that $D'_i\cap P_j\neq \varnothing$ or the inhibitor of some inhibited reaction $r_j=(R_j,I_j,P_j)$ such that $D'_i\cap \overline{P_j}\neq \varnothing$. 
+In any case, since $r_j$ is in $\mu(\mathcal{A})$ it means that there exists some corresponding reaction $r=(R,I,P_j)$ in $\mathcal{A}$ such that $R_j \subseteq R$ and $I_j\subseteq I$. Therefore $\mathsf{a}$ is added to $\hat{D}'_{i-1}$.
+\item
+If $\mathbf{a}$ is a negative entity $\overline{\mathsf{a}}\in D'_{i-1}$, there are two possibilities: it can be the inhibitor of some enabled reaction $r_j=(R_j,I_j,P_j)$ such that $D'_i\cap P_j\neq \varnothing$ or the missing reactant of some inhibited reaction $r_j=(R_j,I_j,P_j)$ such that $D'_i\cap \overline{P_j}\neq \varnothing$. 
+In any case, since $r_j$ is in $\mu(\mathcal{A})$ it means that there exists some corresponding reaction $r=(R,I,P_j)$ in $\mathcal{A}$ such that $R_j \subseteq R$ and $I_j\subseteq I$. Therefore $\overline{\mathsf{a}}$ is added to $\hat{D}'_{i-1}$.
+\end{itemize}
+
+\subparagraph{8) $T' = \mathit{ns}(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma}) \leq \hat{T}' = \mathit{ns}(\mathcal{A}^+,T^+,D_{\sigma})$}
+This case is completely analogous to the previous one, except for the fact that we consider Positive RSs. 
+
+\subparagraph{9) $T'\! =\! \mathit{ns}(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma}) \leq \hat{T}'\! =\! \mathit{ns}(\mu(\mathcal{A}),T_{\mu},D_{\sigma})$}
+We have 
+$D_i = \hat{D}_i\cup \overline{(S_D\setminus \hat{D}_i)}$ and 
+$C_i =\hat{C}_i\cup \overline{(S_C\setminus \hat{C}_i)}$
+for every $i\in[0,m]$. 
+Moreover, since the RS $\mu(\mathcal{A}^+)$ is positive, we know that $T' = \mathit{ns}(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma}) = s(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma})$, i.e., that the slice returned by the Dynamic Negative Trace Slicer is the same as the one returned by the Trace Slicer.
+Let us take $\mathbf{a}\in D'_{i-1}$ and prove that $\mathbf{a}\in \hat{D}'_{i-1}$.
+Since $\mathbf{a}\in D'_{i-1}$, it must be the reactant of some reaction $r_j=(\mathbf{R_j},\mathbf{P_j})$ in $\mu(\mathcal{A}^+)$ such that $\mathit{en}_{r_j}(W_i)$ and $D'_i\cap \mathbf{P_j}\neq \varnothing$ 
+We consider separately the case of $r_j$ being a positive reaction or a negative one.
+\begin{itemize}
+\item
+If $r_j$ is a (minimal) positive reaction it means that there must exist a corresponding (minimal) reaction $r'_j = (R_j,I_j,P_j)$ in $\mu(\mathcal{A})$ such that $\mathbf{R_j}=R_j\cup\overline{I_j}$.
+Therefore $r'_j$ is enabled at $\hat{W}_i$ and $\mathbf{a}$ is added to $\hat{D}'_{i-1}$.
+\item
+If $r_j$ is a (minimal) negative reaction it means that that $\mathbf{R_j}$ is a prohibiting set for some missing entity in $\hat{D}_i$, i.e., $\mathbf{R_j}=I\cup\overline{R}$ for some suitable sets $R$ and $I$. Therefore, $\mathsf{a}$ is added to $\hat{D}'_{i-1}$.
+\end{itemize}
+
+
+\subparagraph{10) $T' = \mathit{ns}(\mathcal{A},T,D_{\sigma}) \equiv \hat{T}' = \mathit{ns}(\mathcal{A}^+,T^+,D_{\sigma})$}
+This is the most interesting result.
+We have 
+$\hat{D}_i = D_i\cup \overline{(S_D\setminus D_i)}$ and 
+$\hat{C}_i =C_i\cup \overline{(S_C\setminus C_i)}$
+for every $i\in[0,m]$. 
+Let us prove that $\mathbf{a}\in D'_{i-1}$ iff $\mathbf{a}\in \hat{D}'_{i-1}$.
+We consider separately the case of positive entities and negative ones.
+\begin{itemize}
+\item
+Let us take $\mathsf{a}\in D'_{i-1}$.
+Since $\mathsf{a}\in D'_{i-1}$, there are two possibilities: it can be the reactant of some reaction $r_j=(R_j,I_j,P_j)$ such that $\mathit{en}_{r_j}(W_{i-1})$ and $D'_i\cap P_j\neq \varnothing$ or the inhibitor of some inhibited reaction $r_j=(R_j,I_j,P_j)$ such that $D'_i\cap \overline{P_j}\neq \varnothing$. 
+In the first case, since $r_j$ is in $\mathcal{A}$, there exists some corresponding positive reaction $r=(R_j\cup\overline{I_j},P_j)$ in $\mathcal{A}^+$ that is enabled at $\hat{W}_{i-1}$.
+In the second case, there exists some prohibiting set $I\cup \overline{R}$ for any of the negative entities $\overline{\mathsf{b}}\in D'_i\cap \overline{P_j}$ such that $\mathsf{a}\in I$ serves to inhibit the reaction $r_j$, with $I\cup \overline{R}\subseteq \hat{W}_{i-1}$.
+Therefore, we can find a reaction $(I\cup \overline{R},\{\overline{\mathsf{b}}\})$ in $\mathcal{A}^+$ that is enabled at $\hat{W}_{i-1}$.
+In both cases, $\mathsf{a}\in D'_{i-1}$ iff $\mathsf{a}\in\hat{D}'_{i-1}$.
+\item
+Let us take $\overline{\mathsf{a}}\in D'_{i-1}$.
+Since $\overline{\mathsf{a}}\in D'_{i-1}$, there are two possibilities: it can be the inhibitor of some  reaction $r_j=(R_j,I_j,P_j)$ such that $\mathit{en}_{r_j}(W_{i-1})$ and $D'_i\cap P_j\neq \varnothing$ or the missing reactant of some inhibited reaction $r_j=(R_j,I_j,P_j)$ such that $D'_i\cap \overline{P_j}\neq \varnothing$. 
+In the first case, since $r_j$ is in $\mathcal{A}$, there exists some corresponding positive reaction $r=(R_j\cup\overline{I_j},P_j)$ in $\mathcal{A}^+$ that is enabled at $\hat{W}_{i-1}$.
+In the second case, there exists some prohibiting set $I\cup \overline{R}$ for any of the negative entities $\overline{\mathsf{b}}\in D'_i\cap \overline{P_j}$ such that $\overline{\mathsf{a}}\in \overline{R}$ serves to inhibit the reaction $r_j$, with $I\cup \overline{R}\subseteq \hat{W}_{i-1}$.
+Therefore, we can find a reaction $(I\cup \overline{R},\{\overline{\mathsf{b}}\})$ in $\mathcal{A}^+$ that is enabled at $\hat{W}_{i-1}$.
+In both cases, $\overline{\mathsf{a}}\in D'_{i-1}$ iff $\overline{\mathsf{a}}\in\hat{D}'_{i-1}$.
+\qedhere
+\end{itemize}
+\end{proof}
+
+\begin{lemma}[Separation results]
+For every $\leq$-ordered pair relationship in Fig.~\ref{fig:slicing-relationships}, there exist a RS $\mathcal{A}$, a trace $T$ and marking $D_{\sigma}$ such that the relationship is strict.
+\end{lemma}
+
+\begin{proof}
+All strict relationships can be illustrated by means of our running example $\mathcal{A}_{\mathrm{toy}}$ in this paper.
+
+\subparagraph{1) $s(\mu(\mathcal{A}),T_{\mu},D_{\sigma}) < s(\mathcal{A},T,D_{\sigma})$}
+See Examples~\ref{ex:slicingPos} and~\ref{ex:slicingPosMin}, by taking $\mathcal{A} =\mathcal{A}_{\mathrm{toy}}^+$.
+ 
+\subparagraph{2) $s(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma}) < s(\mathcal{A}^+,T^+,D_{\sigma})$}
+See Examples~\ref{ex:slicingPos} and~\ref{ex:slicingPosMin}, by taking $\mathcal{A} =\mathcal{A}_{\mathrm{toy}}$.
+
+\subparagraph{3) $s(\mathcal{A},T,D_{\sigma}) < s(\mathcal{A}^+,T^+,D_{\sigma})$}
+See Examples~\ref{ex:ex3bis} and~\ref{ex:slicingPos}, by taking $\mathcal{A} =\mathcal{A}_{\mathrm{toy}}$.
+
+
+\subparagraph{4) $s(\mu(\mathcal{A}),T_{\mu},D_{\sigma}) < s(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma})$}
+See Examples~\ref{ex:ex3bis} and~\ref{ex:slicingPosMin}, by taking $\mathcal{A} =\mathcal{A}_{\mathrm{toy}}$, since $\mu(\mathcal{A}_{\mathrm{toy}})=\mathcal{A}_{\mathrm{toy}}$.
+
+
+\subparagraph{7) $\mathit{ns}(\mu(\mathcal{A}),T_{\mu},D_{\sigma}) < \mathit{ns}(\mathcal{A},T,D_{\sigma})$}
+The RS $\mathcal{A}_{\mathrm{toy}}$ of our running example is already minimized.
+However, if we add the redundant reaction $r_9 = (\{\mathsf{il6},\mathsf{il21}\},\varnothing,\{\mathsf{il6r}\})$ to $\mathcal{A}_{\mathrm{toy}}$ we obtain a non minimized RS $\mathcal{A}'_{\mathrm{toy}}$ such that $\mu(\mathcal{A}'_{\mathrm{toy}})=\mathcal{A}_{\mathrm{toy}}$. 
+Now, we can compare the slice obtained in Example~\ref{ex:dntstoy} with the slice obtained by running $\mathit{ns}(\mathcal{A'}_{\mathrm{toy}},T,D_{\sigma})$:
+
+{\footnotesize
+$$
+\textstyle
+\frac{\{\overline{\mathsf{foxp3}},\overline{\mathsf{il6}},\overline{\mathsf{il21}}\}}{\{\mathsf{tcr}\}}
+\xrightarrow{\{6,9\}}
+\frac{\{\overline{\mathsf{il6r}},\overline{\mathsf{tgfbr}},\mathsf{nfat}\}}{\{\mathsf{il27}\}}
+\xrightarrow{\{7\}}
+\frac{ \{\overline{\mathsf{foxp3}},\overline{\mathsf{rorgt}},\mathsf{stat1}\}}   {\varnothing}
+\xrightarrow{\{8\}}
+\frac{ \{\mathsf{tbet}\}}   {\varnothing}
+$$
+}
+
+\noindent
+where it appears the extra negative dependency $\overline{\mathsf{il21}}$ in $\mathbf{D}_0$.
+
+\subparagraph{8) $\mathit{ns}(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma}) < \mathit{ns}(\mathcal{A}^+,T^+,D_{\sigma})$}
+See Examples~\ref{ex:slicingPos} and~\ref{ex:slicingPosMin}, by taking $\mathcal{A}^+ =\mathcal{A}_{\mathrm{toy}}^+$ and because the  Dynamic Negative Trace Slicer coincides with the Trace Slicer for Positive RSs.
+
+\subparagraph{9) $\mathit{ns}(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma})  < \mathit{ns}(\mu(\mathcal{A}),T_{\mu},D_{\sigma})$}
+See Examples~\ref{ex:slicingPosMin} and~\ref{ex:dntstoy}, by taking $\mathcal{A} =\mathcal{A}_{\mathrm{toy}}$ and because $\mu(\mathcal{A}_{\mathrm{toy}})=\mathcal{A}_{\mathrm{toy}}$.
+\end{proof}
+
+Once we have established the relationship between the possible slicing, it remains open the question of which guarantees they can offer.
+Due to the non monotone behaviour of RSs, the best we can aim to is to derive some sufficient conditions that explain a certain phenomenon.
+In the following, we write 
+$\mathbf{D}\models \mathbf{D}_i$ if $\mathbf{D}_i\subseteq \mathbf{D}$ and 
+$D\models \mathbf{D}_i$ if $(D\cup \overline{(S_D\setminus D)}) \models \mathbf{D}_i$.
+Similarly for $\mathbf{C}\models \mathbf{C}_i$ and $C\models \mathbf{C}_i$.
+
+\begin{theorem}[Slices as sufficient conditions]\label{th:main}
+Given a RS $\mathcal{A}$ one of its traces $T$ and a set of marked entities $D_{\sigma}$, let $T'=\frac{\mathbf{D'_0}}{\mathbf{C'_0}}\rediIdH{N'_1} \cdots \rediIdH{N'_m}\frac{D_{\sigma}}{\varnothing}$ be the output of $\mathit{ns}(\mathcal{A},T,D_{\sigma})$.
+Then, for any initial set of entities $D_0$ and context sequence $C_0,...,C_m$ such that $D_0\models \mathbf{D'_0}$ and $C_i\models \mathbf{C'_i}$ for $i\in[0,m]$ we have that the entities $D_{\sigma}$ will be produced after $m$ transitions.
+\end{theorem}
+
+\begin{proof}
+We prove that whenever $D\models \mathbf{D'_i}$ and $C\models \mathbf{C'_i}$, then $\mathit{res}_A(D\cup C) \models \mathbf{D'_{i+1}}$ for any $i\in[0,m-1]$. Then the thesis follows from a simple inductive argument.
+
+Let us take a generic $i\in[0,m-1]$ and assume that $\mathbf{D'_i}\subseteq (D\cup \overline{(S_D\setminus D)})$ and $\mathbf{C'_i}\subseteq (C\cup \overline{(S_C\setminus C)})$. 
+We want to show that $\mathbf{D'_{i+1}} \subseteq (\mathit{res}_A(D\cup C)\cup \overline{(S_D\setminus \mathit{res}_A(D\cup C))})$.
+Let us take $\mathbf{a}\in \mathbf{D'_{i+1}}$. 
+We consider separately the case of positive entities and negative ones.
+\begin{itemize}
+\item 
+Let us take $\mathsf{a}\in \mathbf{D'_{i+1}}$ and prove that $\mathsf{a}\in \mathit{res}_A(D\cup C)$. Since $\mathsf{a}\in \mathbf{D'_{i+1}}$ it must have been produced by some reaction $r_j=(R_j,I_j,P_j)$ whose causes must have been recorded in $\mathbf{D'_{i}}$ and $\mathbf{C'_{i}}$. In particular, $(R_j \cap S_D)\cup \overline{(I_j \cap S_D)}\subseteq \mathbf{D'_{i}}$ and $(R_j \cap S_C)\cup \overline{(I_j \cap S_C)}\subseteq \mathbf{C'_{i}}$.
+Therefore $R_j\cap S_D \subseteq D$, $I_j\cap S_D \subseteq S_D\setminus D$, $R_j\cap S_C \subseteq C$, and $I_j\cap S_C \subseteq S_C\setminus C$,
+from which it follows that $R_j\subseteq D\cup C$ and $I_j\subseteq (S\setminus (D\cup C))$. Therefore $\mathit{en}_{r_j}(D\cup C)$ and $\mathsf{a}\in \mathit{res}_A(D\cup C)$.
+\item
+Let us take $\overline{\mathsf{a}}\in \mathbf{D'_{i+1}}$ and prove that $\overline{\mathsf{a}}\not\in \mathit{res}_A(D\cup C)$. Since $\overline{\mathsf{a}}\in \mathbf{D'_{i+1}}$ there must be some prohibiting set $I\cup \overline{R}$ that prevents the production of $\mathsf{a}$ and that has been recorded in $\mathbf{D'_{i}}$ and $\mathbf{C'_{i}}$. 
+In particular, $(I \cap S_D)\cup \overline{(R \cap S_D)}\subseteq \mathbf{D'_{i}}$ and $(I \cap S_C)\cup \overline{(R \cap S_C)}\subseteq \mathbf{C'_{i}}$.
+Therefore $I\cap S_D \subseteq D$, $R\cap S_D \subseteq S_D\setminus D$, $I\cap S_C \subseteq C$, and $R\cap S_C \subseteq S_C\setminus C$,
+from which it follows that $I\subseteq D\cup C$ and $R\subseteq (S\setminus (D\cup C))$.  
+Therefore any reaction $r_j$ having $\mathsf{a}$ as a product is inhibited by the prohibiting set $I\cup \overline{R}$ (i.e., it is not the case that $\mathit{en}_{r_j}(D\cup C)$) and thus $\mathsf{a}\not\in \mathit{res}_A(D\cup C)$.
+\qedhere\end{itemize}
+\end{proof}
+
+The above result shows that the initial set $\mathbf{D'_0}$ and the context sequence $\mathbf{C'_0},...,\mathbf{C'_m}$ express sufficient conditions for the production of the marked entities $D_{\sigma}$ after $m$ transitions. 
+
+% \textcolor{red}{
+It can be shown that this is not the case for the ordinary slicing, where only positive entities are recorded, unless Positive RSs are considered. A simple example demonstrating that positive entities do not represent a sufficient condition, is a RS consisting of a single reaction with at least one inhibitor and a single product. Recoding as causes for the production of the product only the positive entities (i.e., the reactants) does not provide a sufficient condition. The presence of the reactants is indeed not enough to guarantee the production of the product. It is also necessary to ensure that inhibitors are not present. Instead, collecting both positive entities (for reactants) and negative ones (for inhibitors) provide information that expresses a sufficient condition. In the T cell case study we will see that the collection of positive entities produce a very limited amount of information compared to what is obtained by taking also negative entities into account (see Fig.~\ref{fig:slicing-result}).
+% }
+
+The next result allows us to conclude that the slicing on the minimized positive RS model $\mu(\mathcal{A}^+)$ is in general the most convenient, among those available. However, it is worth noting that, in general, the slicing does not produce necessary conditions, but only sufficient ones. This is because the dependencies identified by the slicing mix and/or conditions (the same product can be produced by many reactions in a single step).
+
+\begin{corollary}[Best slicing]
+Given a trace $T$ in a RS $\mathcal{A}$, the less restrictive sufficient conditions for the production of $D_{\sigma}$ are obtained by running
+$\mathit{ns}(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma})$, or equivalently $s(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma})$.
+\end{corollary}
+\begin{proof}
+By Theorem~\ref{th:main} we know that the Dynamic Negative Trace Slicer always returns sufficient conditions. By Theorem~\ref{thm:slicing_relationships} we know that $\mathit{ns}(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma})$ returns the less restrictive answer and that it coincides with the one obtained by running $s(\mu(\mathcal{A}^+),T^+_{\mu},D_{\sigma})$.
+\end{proof}

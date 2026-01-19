@@ -1,0 +1,86 @@
+% !TEX root =  ./NaCo_2025.tex
+
+\section{Introduction}
+
+Reaction Systems (RSs)~\cite{ER2006,ER2010} are a successful computational framework inspired by biochemical systems. 
+They offer a broad and flexible platform for constructing qualitative models, abstracting away the specific count of modeled entities.
+%
+A RS comprises a finite set of entities $S$, called the \emph{background set}, together with a finite set of reactions $(R,I,P)$, with reactants $R$, inhibitors $I$, and products $P$ drawn from $S$. 
+The theory of RSs is based on three assumptions:
+\textit{no permanency}, any entity vanishes unless it is sustained by a reaction;
+\textit{no counting}, it abstracts away from the exact quantity of each entity;
+and \textit{threshold nature of resources}, an entity is either available for all reactions, or it is not available at all.
+
+A computation in a RS begins with an initial state (a finite set of entities) and, at each step, repeatedly generates new entities by applying all enabled reactions to the current state. Each reaction $(R,I,P)$ contributes to the new state only if all reactants in $R$ and no inhibitor in $I$ is present in the current state. If these two conditions are met, the products $P$ are included in the next state.
+The union of the products of all reactions determines the new state.
+
+RSs are an interactive model of computation that can be fed with an ordered sequence of stimuli (sets of entities) called \emph{context sequence}. Then, the $i$-th state in a computation will be determined by the result of the application of the reactions to the previous state, together with the set of entities in the $i$-th set of the context sequence.
+
+RSs turned out to be particularly suitable to analyze Gene Regulatory Networks (GRNs) \cite{barbuti2020survey}, namely networks describing how genes in a cell influence each other in order to regulate cell functions. GRNs are often expressed in terms of Boolean networks \cite{barbuti2020survey}, which can be translated into RSs~\cite{BGM2021}. Such a translation allows analysis methods developed for RSs to be applied to investigate dynamical properties of genes. In this paper we will show that causality properties can be properly verified in the RS representation of the network. Discovering causality relationships between genes in a GRN is very important in order to better understand the related biological phenomena and to identify drug targets in case of diseases in which some of the genes do not behave as expected.
+
+\subparagraph{Objective}
+In this paper, we present a methodology for analyzing the attractors of a RS model, which represent the set of states towards which the system converges, and for identifying the biological entities responsible for their attainment.
+
+Exploiting the operational semantics defined in~\cite{BrodoBF21}, our method starts by computing a Labeled Transition System (LTS) that describes all the possible behaviors of the RS model. Then, the idea is to employ automated techniques, known as dynamic slicing methods (see~\cite{BBF2023}), to analyze all kinds of causal dependencies between the entities involved in the LTS and the attractors.
+
+While verifying the entities that must be present for the achievement of an attractor can be done by simply applying slicing to the LTS (see, for example, \cite{BBFGM05}), this methodology does not allow us to detect which entities must necessarily be absent to reach that attractor. However, this kind of information is crucial since the distinctive feature of RSs is the inhibitory capability. 
+
+\subparagraph{Methodology} 
+In this paper, we extend the approach proposed in~\cite{BBFGM05} with the ability to track both positive causal dependencies (entities that must necessarily be present) and negative causal dependencies (entities that must necessarily be absent).
+
+To this aim, we initially follow a two steps approach. First, we apply to the RS under investigation an encoding into a Positive RS, as described in~\cite{BBFGMMP24}. Roughly speaking, in Positive RSs, the absence of an entity is explicitly encoded with a new symbol, allowing us to treat it similarly to a standard entity. New reactions are added to produce these new ``negative'' entities (representing entity absence), and specific properties of the state need to be enforced so that the obtained state is meaningful. Of course, this transformation increases the set of reactions.
+%To this aim, we  first use an encoding of the standard reaction system into a positive reaction system, as described in~\cite{BBFGMMP24}. Roughly speaking, in positive reaction systems, the absence of an entity is explicitly encoded with a new symbol, allowing us to treat it similarly to standard entities. New reactions are added to produce these new entities, and specific properties of the state need to be enforced so that the obtained state is meaningful. Of course, this transformation increases the overall number of reactions.
+
+Once we obtain a Positive RS system, as second step we apply the slicing method to it. Running the slicing method on a Positive RS allows us to precisely track negative dependencies, represented by negative entities in the sliced trace. Moreover, this two-step methodology inspired us the definition of a new slicing algorithm, called Dynamic Negative Slicing, which is able to track negative dependencies directly from the original RS without encoding it into Positive RS form. By starting from an execution trace of the RS, in which only standard entities are present, the idea of the new algorithm is to infer negative dependencies by inspecting the reactions that, at each step, were not applied and caused the missing production (i.e., the absence) of an entity of interest. 
+
+The new method is in principle more efficient for the analysis of a single trace, since it avoids the encoding into Positive RS which could require generating a very large number of new reactions. However, we will show that it can be slightly less precise than the approach based on the Positive RS representation. Indeed, the encoding into Positive RS allows the set of reactions expressing the absence of an entity to be simplified by applying logical minimization, and this prevents identifying non relevant dependencies that are actually due to redundancies in the reactions. The Dynamic Negative Slicing, for reasons of efficiency, do not simplify reactions and therefore it might compute a superset of the significant dependencies.
+
+\begin{figure*}
+\centering
+\includegraphics[width=14cm]{images/architecture.png}
+\caption{Software architecture of the analysis pipeline.}\label{fig:architecture}
+\end{figure*}
+
+\subparagraph{Contribution} 
+This paper is an extended version of~\cite{BBFGM05}. The novelties w.r.t.~\cite{BBFGM05} are that here we consider Positive RSs, and hence we can also analyse the negative dependencies for the studied entities. We also define a new Dynamic Negative Slicing algorithm for computing the negative dependencies, and show that it is more efficient than computing first a Positive version of a RS and then applying the standard slicing. On the other hand, we show that for the Positive version some static techniques of minimization can be applied to the  computed transformation, improving the precision of the slicing algorithm. Another contribution is a formal comparison of the two slicing techniques, showing the correlation between them.
+In particular, we compare and relate all possible instances of the two algorithms when applied to standard RS, or to the positive version of a RS, with or without a minimization of the rules of the RS. The results of the comparison are summarized in Fig.~\ref{fig:slicing-relationships}.
+
+To demonstrate the effectiveness of our methodology, we have applied it to the case study considered in~\cite{BBFGM05}, where  we  have modelled  T cell differentiation in the immune system. This model encompasses reactions enabling T cells to manifest various phenotypes in response to environmental stimuli. To this aim we extended the implementation of analysis tool BioReSolve~\cite{bioresolve} that now includes the two slicing techniques.  We  also included some resuming tables to compare the precision and efficiency of the  computed results with the two different techniques.
+ 
+ Several tools find fruitful application in our study. The first is BioReSolve~\cite{bioresolve}, a freely available tool, first introduced in \cite{BrodoBF21}, which implements RSs in SWI-Prolog.
+%, along with a slicing analysis method. 
+In order to develop the analysis of attractors, we have designed and implemented a new Python script leveraging the   \verb=networkx= package. Our script interacts with BioReSolve through the Python-to-Prolog binding facilitated by the \verb=swiplserver= Python package.
+
+%\subparagraph{Implementation}
+\subparagraph{BioReSolve}
+
+BioReSolve is a rapid prototyping tool for the simulation, analysis, and verification of reaction system models. 
+It is intended for researchers in computational systems biology and formal methods.
+BioReSolve implements fully non-deterministic simulation of a reaction systems model, as well as the whole state space generation. 
+Once BioResolve is loaded on SWI-Prolog together with the system model specification, the user can easily query the tool by invoking the directive \verb=main_do(...)= with different options, e.g., for simulation, sanity checks, reachability analysis, trace generation, causal analysis, LTS generation, model transformation, etc. Each option is represented by a Prolog atom and linked to a specific kind of analysis. For example, the directive \verb=main_do(digraph)= generates the entire state-space as a labelled transition system, where the appearance of nodes, arcs and labels is fully customizable by the user. 
+The output is in dot format that can be visualized with Graphviz or Cytoscape tool.
+Many other novel options have been developed to run the experiments in this paper and will be referred in the main text.
+Among them, we mention the option \verb=bn2rs= to translate Boolean networks specification into RS specifications, 
+the options \verb=minimize=, \verb=sppos=, and \verb=minsppos= that apply different transformations to the RS specification itself,
+and the options \verb=ordslice= and \verb=negslice= that support the slicing algorithms we present.
+BioReSolve has been designed in close connection with the process algebraic version of reaction systems, it enjoys useful modularity and compositionality features of the process algebraic approach that made it possible to introduce novel features, such as the support for guarded contexts or quantitative analysis. 
+
+
+\subparagraph{Python scripting and analysis pipeline}
+
+A schematic representation of the software architecture of our analysis pipeline is depicted in Figure~\ref{fig:architecture}. Roughly, our methodology consists of the following steps: firstly, we utilise BioReSolve to run our RS model, obtained through automatic translation from the Boolean network to the corresponding RS. Subsequently, we add the contexts which are necessary to start a computation in BioReSolve by considering a non-deterministic context which provides all combinations of entities/stimuli as different initial alternatives. 
+The computation proceeds along each path by repeating the same initial context of that path until reaching a loop in the computation graph. BioReSolve returns a representation of the LTS as a graph in dot format, which can be loaded by our Python script. Our Python script conducts an analysis of the attractors, considering different \emph{targets} corresponding to the different combinations of phenotypes that a T cell can exhibit. The slicing tool, which performs a form of causality analysis, is used to simplify the computation traces, retaining only the information pertinent to producing a \emph{target} of our analysis. This enables us to uncover significant facts, such as identifying the genes necessary for the expression of a target transcription factor. As a difference w.r.t. the previous work~\cite{BBFGM05}, here we consider
+also the translation of our RS models into a Positive RS, and the minimized versions of both the RS and the Positive RS models. 
+
+Our methodology is general, and hence it could be applied to many other case studies, such as the ones in the public data base \emph{Cell Collective}~\cite{ModelCellCollective}, which contains our current case study.
+Moreover, our methodology introduces an original analysis of attractors combined with slicing algorithms that provide a deeper understanding of the evolution of the system and the entities involved. This can have a significant impact in drug design, since understanding which genes are necessary or, more generally, contribute to the expression of some other genes or transcription factors involved in a disease can be helpful for the identification of potential drugs or vaccine targets.
+
+\subparagraph{Related work} 
+This work extends the approach started in~\cite{BBFGM05} for the computational modelling and analysis of gene regulatory networks \cite{karlebach2008modelling,barbuti2020survey}. In particular, the attractors and slicing analyses, combined together, constitute a new methodology for the investigation of causality properties in such networks. Causality properties can be studied by running simulations \cite{li2004yeast,puniya2018mechanistic}, to investigate the role of initial configurations of active genes and identify attractors. Moreover, formal causality approaches have been investigated for biological applications in \cite{clark2012formal,bodei2015causal}, and in particular for RSs in \cite{BarbutiGLM16,barbuti2018generalized}. Compared to these approaches, ours provides information about the role of both the environmental stimuli (or the ``input'' nodes of the networks) and the intermediate genes involved in the achievement of a given target, computed in an integrated way and with scalable performances.
+
+\subparagraph{Structure of the paper}
+In Section~\ref{sec:rs}, we introduce the basic framework of RSs and the slicing algorithm, then we revise the SOS semantics of Reaction Systems processes. In Section~\ref{pos}, we introduce the Positive RSs and the novel notion of minimization of RSs. In Section~\ref{sectionslicing}, we report our previous algorithm of slicing analysis of RSs. In Section~\ref{subsec:NegativeSlicing}, we present its novel extension to detect negative dependencies, and compare it to the previous algorithms.
+In Section~\ref{sec:model}, we define the RS model of T cell differentiation 
+and present the implementation of our methodology. The 
+analysis of the model is described in Section~\ref{sectionAnalysis}.
+We draw some concluding remarks and sketch future work in Section~\ref{sec:con_fut}.

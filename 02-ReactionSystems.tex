@@ -1,0 +1,174 @@
+% !TEX root = ./NaCo_2025.tex
+
+\section{Reaction Systems}
+\label{sec:rs}
+
+The formalism of Reaction Systems (RSs)~\cite{ER2006,BEMR11} 
+originated in the field of Natural Computing
+as a qualitative computational model for the study of biochemical reactions 
+in living cells.
+Since their introduction, RSs have been successfully applied to the analysis of complex systems in many different fields~\cite{ABP14,CMMBM12,Az17,OY16,DBLP:journals/ijfcs/EhrenfeuchtMR10,DBLP:journals/ijfcs/EhrenfeuchtMR11}.
+
+
+The main concepts of RSs are briefly recalled here, as introduced in the classical set-theoretic 
+version.
+We will use the term \emph{entities} to identify generic molecular substances (e.g., atoms, ions, molecules), or even any other components,  involved in the dynamics of a (biochemical) 
+complex system.
+
+Let $S$ be a (finite) set of entities. A reaction in $S$ 
+is a triple $r = (R,I,P)$, where $R, I, P\subseteq S$ are finite sets and $R \cap I = \varnothing$. 
+The sets $R, I, P$ are the sets of
+\emph{reactants},
+\emph{inhibitors}, and  \emph{products}, respectively. 
+ For a reaction to take place in the current state:
+all the reactants must  be present and all  the  inhibitors
+must be absent.
+Products are the outcome of the execution of a reaction, to be released in the next state.
+We denote with  $\mathit{rac}(S)$ the set of all reactions over $S$.
+
+\begin{remark}
+Without loss of generality, the sets of reactants, inhibitors, and products are typically assumed to be non-empty, since dummy entities---always present or always absent---can be introduced if necessary. However, in this paper, for the sake of readability, we also allow reactions with empty sets of reactants and/or inhibitors.
+\end{remark}
+
+Given a subset of entities $W\subseteq S$ and a reaction $r = (R,I,P)\in \mathit{rac}(S)$, the enabling predicate of $r$ in $W$, denoted by $\mathit{en}_r(W)$  and the result of $r$ on $W$, denoted by $\mathit{res}_r(W)$, are defined as follows:
+$$
+\mathit{en}_r(W)\defeq\; R \subseteq W\; \wedge\; I \cap W = \varnothing
+$$
+$$
+\mathit{res}_r(W) \defeq\;
+\left\{\begin{array}{ll}
+P & \mbox{ if $\mathit{en}_r(W)$}\\
+\varnothing & \mbox{ otherwise}
+\end{array}
+\right.
+\qquad
+$$
+
+A Reaction System is a pair ${\cal A} = (S, A)$ 
+where $S$ is the set of entities, 
+and $A \subseteq \mathit{rac}(S)$ is a finite set of reactions over $S$.
+Given $W\subseteq S$, the result of the reactions $A$ on $W$, denoted  $\mathit{res}_A(W)$, is just the additive lifting of $\mathit{res}_r$,
+i.e., $\mathit{res}_A(W) \defeq \cup_{r \in A} \mathit{res}_r(W)$.
+Note that the result of a computation step does not depend on the order
+of application of the reactions.
+
+Since living cells are seen as open systems that react to environmental stimuli, the  behavior of a RS is formalized in terms of interactions with sets of entities possibly provided by the context. 
+Let ${\cal A} = (S, A)$ be a RS and let $n \geq 0$.  An $n$-steps
+\emph{interactive process} in ${\cal A}$ is a pair $\pi = (\gamma, \delta)$ 
+of sequences s.t.
+$ \gamma=\{C_i\}_{i\in[0,n]}$ is the {\em context sequence}
+and $\delta=\{D_i\}_{i\in[0,n]} $ is the {\em result sequence},
+where 
+$C_{i}, D_{i}  \subseteq S$ for any $i\in[0,n]$, and 
+$D_{i+1} =  \mathit{res}_{A}(D_{i} \cup C_{i})$ for any $i \in [0,n-1]$.
+We call $\tau = \{W_i\}_{i\in[0,n]}$ 
+the \emph{state sequence}, 
+with $W_{i} \defeq C_{i} \cup D_{i}$
+for any $i \in [0, n]$.
+
+\begin{remark}
+Although the entities provided by the context can serve as reactants and/or inhibitors in reactions, they often do not overlap with any of the reaction products. Following a disciplined approach, we shall therefore make the distinction explicit, by assuming that the set of entities is partitioned in two subsets $S = S_D \uplus S_C$ such that for any context sequence $\gamma=\{C_i\}_{i\in[0,n]}$ it holds $C_{i}\subseteq S_C$, and for any reaction $(R,I,P)$ it holds $P \subseteq S_D$.
+\end{remark}
+%\begin{definition}[State Sequence]
+%\label{def:statesequence}
+% A {\em state sequence} $\tau$ of an interactive process $\pi$:
+%
+%\begin{center}
+%
+%\end{center}
+%\end{definition}
+
+%\begin{definition} 
+%A process $\pi$, or a state 
+%sequence $\tau = W_{0}, \ldots, W_{n}$, is said to be 
+%{\em context-independent} when $C_{i} 
+%\subseteq D_{i}$, $\forall i \in \{i, \ldots, n \}$.
+  %\end{definition}
+
+%For technical reasons, we extend the notion of an interactive process to deal with 
+%infinite sequences.
+%
+%\begin{definition}[Extended Interactive Process]
+%Let ${\cal A}=(S,A)$ be a RS, and let $\pi =(\gamma,\delta)$  be an  $n$-step interactive process,
+%with $ \gamma=\{C_i\}_{i\in[0,n]}$ and  $\delta=\{D_i\}_{i\in[0,n]}$
+%%, $\delta= D_0, \dots D_n$.
+%Then, we let $\pi^\infty= (\gamma^\infty,\delta^\infty)$ be the extended interactive process of  $\pi$,
+%defined as $  \gamma^\infty=\{C_i'\}_{i\in\mathbb{N}}$, $\delta^\infty=\{D_i'\}_{i\in\mathbb{N}}$, where:
+%$$
+%C'_j = \left\{
+%\begin{array}{ll}
+%C_j & \mbox{if $j\in[0,n]$}\\
+%\varnothing & \mbox{if $j>n$}
+%\end{array}
+%\right.
+%\qquad
+%D'_j = \left\{
+%\begin{array}{ll}
+%D_0 & \mbox{if $j=0$}\\
+%\mathit{res}_A(D_{j-1}' \cup C_{j-1}') & \mbox{if ($j\geq 1$)}
+%\end{array}
+%\right.
+%$$
+%% $C_j' = C_j$ for $j\in[0,n]$ and $C_j' =\varnothing$ for $j>n$,   $D_0' = D_0$ and  $D_j' = \mathit{res}_A(D_{j-1}' \cup C_{j-1}')$ for $j\geq 1$.
+%\end{definition}
+
+%\textcolor{red}{RB togliere il paragrafo? Given a context sequence $\gamma$, we denote by $\gamma^k$ the shift of $\gamma$ starting at the $k$-th step. The shift notation will come in handy to draw a tight correspondence between the classic semantics of RS and the newly proposed SOS specification.
+%Let
+%$ \gamma=\{C_i\}_{i\in[0,n]}$ a context sequence.
+%Given a positive integer $k\leq n$ we let 
+%$\gamma^k=\{C_{i+k}\}_{i\in[0,n-k]}$.
+%}
+
+%We conclude this section with a simple example of RS.
+
+\begin{figure}
+{\small
+\begin{eqnarray*}
+r_1& =&(\{\mathsf{tgfbr,stat3,il6r}\}, \{\mathsf{tbet,gata3,foxp3}\},\{\mathsf{rorgt}\}) \\
+r_2 &=& (\{\mathsf{tgfbr,stat3,il21r}\},\{\mathsf{tbet,gata3,foxp3}\} ,\{\mathsf{rorgt}\})\\
+%r_3& =&(\{\mathsf{il23r}\},\{\mathsf{void}\},\{\mathsf{stat3}\})\\
+%r_4&=&(\{\mathsf{il21}\},\{\mathsf{void}\},\{\mathsf{il21r}\})\\
+%r_5&=&(\{\mathsf{il6}\},\{\mathsf{void}\},\{\mathsf{il6r}\})\\
+r_3& =&(\{\mathsf{il23r}\},\varnothing,\{\mathsf{stat3}\})\\
+r_4&=&(\{\mathsf{il21}\},\varnothing,\{\mathsf{il21r}\})\\
+r_5&=&(\{\mathsf{il6}\},\varnothing,\{\mathsf{il6r}\})\\
+r_6&=&(\{\mathsf{tcr}\},\{\mathsf{foxp3}\},\{\mathsf{nfat}\})\\
+r_7&=&(\{\mathsf{il27},\mathsf{nfat}\},\varnothing,\{\mathsf{stat1}\})\\
+r_8&=&(\{\mathsf{stat1}\},\{\mathsf{rorgt,foxp3}\},\{\mathsf{tbet}\})
+\end{eqnarray*}}
+\caption{The reactions of our running example $\mathcal{A}_{\mathrm{toy}}$.}\label{fig:toyreactions}
+\end{figure}
+
+\begin{example}[The reaction system $\mathcal{A}_{\mathrm{toy}}$]\label{ex:ex1}
+As a running toy example, we consider a fragment of our main case study on the T-Cell differentiation system: here we exploit smaller sets of entities and reactions. We let ${\cal A}_{\mathrm{toy}} \defeq (S, A)$ and  $S\defeq S_C \uplus S_D$, 
+where $S_C\defeq\{\mathsf{tcr},\mathsf{il27}\}$, and $S_D$ consists of all the remaining entities that appear in the set of eight reactions $A\defeq\{r_1,r_2,r_3,r_4,r_5,r_6,r_7,r_8\}$ listed in Fig.~\ref{fig:toyreactions}.
+Then, we consider a $3\text{-}steps$ interactive process depicted in Table~\ref{tab:exeTC}, where
+we listed the context and result sequence in the even rows while the odd rows list the reactions applied to obtain the next state.
+
+\begin{table}
+%$
+\begin{tabular}{|c|l|l|}
+\hline
+$\tau$ & $\gamma$ & $\delta$ \\
+\hline
+$W_0$&$C_0 = \{\mathsf{tcr}\} $& $D_0 =\{\mathsf{il21},\mathsf{il23r}\}$\\
+\hline
+enables & \multicolumn{2}{|c|}{$r_3,r_4,r_6$}\\
+\hline
+$W_1$&$C_1= \{\mathsf{il27}\}$ &$D_1 = \{\mathsf{il21r},\mathsf{nfat},\mathsf{stat3}\}$\\
+\hline
+enables & \multicolumn{2}{|c|}{$r_7$}\\
+\hline
+$W_2$&$C_2 =\varnothing$ &$D_2 = \{\mathsf{stat1}\}$\\
+\hline
+enables & \multicolumn{2}{|c|}{$r_8$}\\
+\hline
+$W_3$&$C_3 = \varnothing$ &$D_3 = \{\mathsf{tbet}\}$\\
+\hline
+\end{tabular}
+%$
+\caption{Execution of the fragment ${\cal A}_{\mathrm{toy}}$ of the T-Cell differentiation system. We take the context sequence $\gamma =\{C_i\}_{i\in[0,3]}$, where
+$C_0 = \{\mathsf{tcr}\}$, $C_1 =\{\mathsf{il27}\}$, $C_2=C_3 =\varnothing$, and the result sequence $\delta =\{D_i\}_{i\in[0,3]}$, where
+$D_0 =\{\mathsf{il21,il23r}\}$.}\label{tab:exeTC}
+\end{table}
+\end{example}

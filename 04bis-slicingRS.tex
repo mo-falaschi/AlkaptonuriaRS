@@ -1,0 +1,536 @@
+% !TEX root = ./NaCo_2025.tex
+
+\section{Slicing RS Computations }\label{sectionslicing}
+
+In the context of programming, dynamic slicing is a technique that helps a user to debug a program by 
+simplifying a partial execution trace, by pruning parts which
+are irrelevant and highlighting parts of the program which are responsible for the production of an error.
+In the case of RSs, the scenario that activates the slicing is given by a configuration $\textstyle\frac{D_0}{C_0}\cdots \textstyle\frac{D_{k-1}}{C_{k-1}}\mathsf{P}$ such that $\mathsf{P}\equiv [\mathsf{M}|D_{\sigma}]$, i.e., it includes a subset $D_{\sigma}$ of entities that determines an erroneous situation. The goal of the slicing is then to highlight how the subset $D_{\sigma}$ was originated. This includes the reactants and reactions that were responsible for producing $D_{\sigma}$.
+
+Our slicing technique for RSs was initially defined in~\cite{BBF2023}. Here we
+can simplify it a little, by exploiting the fact that, at any computation step $W_i=C_i\cup D_i$, the intersection
+between the context $C_i\subseteq S_C$ and the result $D_i\subseteq S_D$ is empty. 
+The code reported in Algorithm~\ref{algCxtDep:slicer} is thus a simplified version of
+the one in~\cite{BBF2023}.
+We resume the basic ideas of the slicing algorithm here.
+The technique consists of three steps.
+
+%\comment{%%MORENO
+%\begin{enumerate}
+%\item[{\bf S1}] \emph{Generating a (finite) computation} 
+% of a RS, this can be either a context dependent or a context independent computation,
+% in which case the context part is kept separated from the produced entities.
+%%For that,  a slightly modified semantics  is needed in order to generate  the (meta) information needed for the slicer. The computation states need to keep separated the context part from the produced entities.
+%Moreover, the state computation sequence needs to be recorded as history for the following steps of the slicing algorithm. 
+%\item[{\bf S2}] \emph{Marking the final state}, to select some of the entities that, 
+% according to the wrong behavior detected, should or should not be in the final state,
+%or that the user simply wants to emphasize and focus on. 
+%\item[{\bf S3}] \emph{Computing the trace slice}, to select the entities
+% that were relevant both in the context and in the computation states
+%to produce the (marked) final residual state. 
+%\end{enumerate}
+%}%%ENDMORENO
+
+
+
+%\paragraph{\bf Enriched Semantics (Step ${\bf S1}$).}\label{subsec:collect}
+\subparagraph{Enriched Semantics (Step ${\bf S1}$)}
+The slicing process  requires some extra information  from the execution of the processes. More precisely,    (1) at each operational step 
+%$\gamma \to \gamma'$, 
+we need to highlight the reactions that have been applied; 
+and (2) we need to determine the part of the context which
+adds to the previous state the entities which are necessary 
+to produce the marked entities
+in the following state. 
+For solving (1) and (2), in Section~\ref{sec:history} we have introduced 
+an enriched semantics that records the necessary information. 
+Given the history enriched process $\mathsf{H}_0\cdots \mathsf{H}_{m-1}[\mathsf{M}|D_m]$ we let the slicing take as input 
+the trace $\mathsf{H}_0\cdots \mathsf{H}_{m-1}\textstyle\frac{D_m}{\varnothing}$.
+
+%We want to keep track of the state sequence of the computation for the slicing process,
+%by keeping separated the produced entities $D_i$ in a computation step from the context $C_i$.
+%We could also keep together the entities in $C_i \cup D_i$ as it is always possible 
+%to distinguish the entities coming from $C_i \subseteq S_C$ from the entities in $D_i \subseteq S_D$,
+%by the hypothesis we made in Section~\ref{sec:rs} that $S_C \cap S_D = \varnothing$.
+
+
+%\paragraph{\bf Marking the state (Step ${\bf S2}$).}\label{sec:step2}
+\subparagraph{Marking the state (Step ${\bf S2}$)}
+%Let us explain how the final computation state can be marked 
+%in order to indicate the information that is 
+%relevant to the slice that the programmer wants to emphasize and recompute.
+Given the final configuration $\frac{D_m}{C_m}$ of a partial computation,  
+the slicing is also dependent on a subset $D_{\sigma}\subseteq D_m$ for which we want to provide an explanation. The set $D_{\sigma}$ can be provided by the user, or selected automatically by a monitor associated with a modal formula, as explained in~\cite{BBF2023}. 
+%In Section~\ref{section_framework} we describe an assertion language and monitors to automatize the selection. 
+
+
+%\paragraph{\bf Trace Slice (Step ${\bf S3}$). }
+\subparagraph{Trace Slice (Step ${\bf S3}$)}
+Starting from the pair $\frac{D_{\sigma}}{C_m}$ denoting the user's (or monitor) 
+marking and proceeding backwards, we iteratively apply a slicing step that deletes from the partial computation all information
+not related to $D_{\sigma}$. 
+
+
+
+\begin{algorithm}[t]
+	{\scriptsize
+		\KwIn{- a reaction system $\mathcal{A}$\qquad\qquad\qquad\qquad\qquad\qquad\qquad
+		- a trace $T=\frac{D_0}{C_0}\rediIdH{N_1} \cdots \rediIdH{N_m}\frac{D_m}{C_m}$
+			
+			\qquad\quad\ - a marking $D_{\sigma} \subseteq D_m$}    
+		\KwOut{ a sliced trace $\frac{D'_0}{C'_0}\rediIdH{N'_1} \cdots \rediIdH{N'_m}\frac{D_{\sigma}}{C_m}$}
+		
+		\Begin{
+			{\bf let} $D'_m = D_{\sigma}$\\
+			\For{i = $m$ to $1$}{
+				{\bf let} $D'_{i-1} = \varnothing \wedge C'_{i-1} = \varnothing \wedge  N'_{i} = \varnothing$\\
+%				\For{$j \in N_{i}$ where $r_j = (R_j,I_j,P_j)$, such that $(D'_i \cap P_j \neq \varnothing)$}{
+				\For{$r_j = (R_j,I_j,P_j) \in N_{i}$ such that $(D'_i \cap P_j \neq \varnothing)$}{
+					{\bf let} $N'_{i} = N'_{i} \cup \{j\}$\\
+					%{\bf if} $\neg en_{r_j}(D_{i-1})$, 
+					%{\bf let} $C'_{i-1} = C'_{i-1} \cup (R_j \backslash D_{i-1})$ \\
+					{\bf let} $C'_{i-1} = C'_{i-1} \cup (R_j \cap S_C)$ \\
+					 {\bf let} $D'_{i-1} = D'_{i-1} \cup (R_j \cap S_D)$ 
+					%{\bf else} $D'_{i-1} = D'_{i-1} \cup R_j$
+				}
+			} 
+		}
+	}
+	\caption{Trace Slicer $s(\mathcal{A},T,D_{\sigma})$.
+		\label{algCxtDep:slicer}}
+\end{algorithm}
+
+%\paragraph{\bf Marking algorithms. }
+\paragraph{Slicing Algorithm} 
+Let us now explain how the slicing Algorithm~\ref{algCxtDep:slicer} works.
+
+
+%\begin{algorithm}[t]
+%{\scriptsize
+%\KwIn{- a trace $D_0 \rediIdH{N_1} \cdots \rediIdH{N_m} D_m $
+%
+%  \qquad\quad\ - a marking $D_{\sigma} \subseteq D_m$}    
+%\KwOut{ a sliced trace $D'_0 \rediIdH{N'_1} \cdots \rediIdH{N'_m} D_{\sigma}$}
+%
+%\Begin{
+% {\bf let} $D'_m = D_{\sigma}$ \\
+% \For{i = $m$ to $1$}{
+% {\bf let} $D'_{i-1} = \varnothing \wedge N'_{i} = \varnothing$\\
+% \For{$j \in N_{i}$ where $r_j = (R_j,I_j,P_j)$, 
+%       such that $D'_i \cap P_j \neq \varnothing$}{
+% {\bf let} $N'_{i} = N'_{i} \cup \{j\}$\\
+% {\bf let} $D'_{i-1} = D'_{i-1} \cup R_j$ 
+%  }
+%  } 
+%}
+%}
+% \caption{Trace Slicer for context independent computations 
+% \label{algCxtIndependent:slicer}}
+%\end{algorithm}
+
+
+Given the trace 
+$\frac{D_0}{C_0}\rediIdH{N_1} \cdots \rediIdH{N_m}\frac{D_m}{C_m}$ and a subset of marked entities $D'_m=D_{\sigma}\subseteq D_m$ our algorithm returns a sliced trace
+$\frac{D'_0}{C'_0}\rediIdH{N'_1} \cdots \rediIdH{N'_m}\frac{D'_m}{C_m}$
+such that $D'_i\subseteq D_i$,  $C'_i\subseteq C_i$ for any $i\in[0,m]$ and $N'_i\subseteq N_i$ for any index $i\in[1,m]$. The sliced trace contains only the (usually much smaller) subsets
+of entities and reactions which are necessary for deriving the marked entities.
+The backward slicing process starts from $i=m$, which is decremented by 1 at each iteration. 
+Now, let us consider the generic iteration $i$ of the slicer.
+Marking the relevant information $\frac{D'_i}{C'_i}$, in previous state $\frac{D_{i-1}}{C_{i-1}}$ 
+requires analyzing the reactions which have been applied at step $i-1$.
+So, if $j \in N_{i-1}$, 
+we check if $r_j = (R_{j},I_{j},P_{j})$, produces at least one entity which is marked
+in the next state. If this is the case, $j$ is added to the set of marked rules. 
+Then, it is necessary to check which part of the entities in 
+$R_{j}$ comes from the context $C_{i-1}$ and which part
+derives from $D_{i-1}$. Since $r_j$ was enabled in $W_{i-1}=D_{i-1}\cup C_{i-1}$, it must be the case that $R_j \subseteq W_{i-1}$. Therefore we just include $R_j\cap S_C$ in $C'_{i-1}$ and $R_j\cap S_D$ in $D'_{i-1}$.
+
+\begin{example}[$s(\mathcal{A}_{\mathrm{toy}},T,D_{\sigma})$]\label{ex:ex3bis}
+Consider the RS ${\cal A}_{\mathrm{toy}}$ and the process $\mathsf{H}_0\mathsf{H}_1\mathsf{H}_2\mathsf{P}_3$ with history from Example~\ref{ex:ex3}, namely:
+
+%\smallskip
+$$
+\textstyle
+\frac{D_0}{C_0}
+\xrightarrow{\{3,4,6\}}
+\frac{D_1}{C_1}
+\xrightarrow{\{7\}}
+\frac{D_2}{C_2}
+\xrightarrow{\{8\}}
+ [\mathsf{Reacts}\,|\, \{ \mathsf{tbet}\}\,|\, \nil]
+ %\frac{D_3}{C_3}
+$$
+%\smallskip
+
+\noindent
+where
+$\frac{D_0}{C_0} = \frac{\{\mathsf{il23r},\mathsf{il21}\}}{\{\mathsf{tcr}\}}$,
+$\frac{D_1}{C_1} = \frac{\{ \mathsf{il21r},\mathsf{stat3},\mathsf{nfat}\}}{\{\mathsf{il27}\}}$, 
+and
+$\frac{D_2}{C_2} = \frac{ \{\mathsf{stat1}\}}{\varnothing}$.
+%, and $\frac{D_3}{C_3} = \frac{ \{\mathsf{tbet}\}}{\varnothing}$.
+Letting $D_{\sigma}=\{\mathsf{tbet}\}$, $\frac{D_3}{C_3} = \frac{ \{\mathsf{tbet}\}}{\varnothing}$ and
+
+$$
+T = 
+\textstyle
+\frac{D_0}{C_0}
+\xrightarrow{\{3,4,6\}}
+\frac{D_1}{C_1}
+\xrightarrow{\{7\}}
+\frac{D_2}{C_2}
+\xrightarrow{\{8\}}
+\frac{D_3}{C_3}
+$$
+
+\noindent
+we now  compute the slice
+$s(\mathcal{A}_{\mathrm{toy}},T,D_{\sigma})$ that highlights  the entities whose presence was exploited to produce
+$D_{\sigma}=\{\mathsf{tbet}\}$. The result of the slicing algorithm is the following:
+$$
+T'
+=
+\textstyle
+\frac{\varnothing}{\{\mathsf{tcr}\}}
+\xrightarrow{\{6\}}
+\frac{\{\mathsf{nfat}\}}{\{\mathsf{il27}\}}
+\xrightarrow{\{7\}}
+\frac{ \{\mathsf{stat1}\}}   {\varnothing}
+\xrightarrow{\{8\}}
+\frac{ \{\mathsf{tbet}\}}   {\varnothing} .
+$$
+%
+%
+%
+%\begin{itemize}
+%\item the context must provide the entity $\mathsf{tcr}$  in $C_0$,and
+%the entity $\mathsf{il27}$  in $C_1$:\\ $[[\mathsf{tcr}],[\mathsf{il27}],[]]$
+%\item the reaction product must guarantee the presence of $\mathsf{nfat}$
+%in $D_1$, and the presence of $\mathsf{stat1}$ in $D_2$:\\
+%$[[],[\mathsf{nfat}],[\mathsf{stat1}],[\mathsf{tbet}]]$.
+%\end{itemize}
+\end{example}
+
+\subsection{Slicing Positive RSs}\label{subsec:slicing_positive_RS}
+
+The slicing Algorithm~\ref{algCxtDep:slicer} can only capture dependencies related to reactants, not those related to inhibitors: if $r=(R,I,P)$ is responsible for the production of an entity $\mathsf{a}\in P$ that belongs to $D_i$, then we can track its dependencies $R\cap S_D\subseteq D_{i-1}$, but we miss the information that the entity $\mathsf{a}$ appeared in $D_i$ because all inhibitors in $I\cap S_D$ are not present in $D_{i-1}$.
+However, if we transform the RS $\mathcal{A}$ to its positive version $\mathcal{A}^+$ and then apply the slicing to the trace generated in  $\mathcal{A}^+$, then such ``negative'' dependencies can also be tracked automatically.
+
+\begin{example}[The slice $s(\mathcal{A}^+_{\mathrm{toy}},T^+,D_{\sigma})$]\label{ex:slicingPos}
+Let us consider the Positive RS ${\cal A}^+_{\mathrm{toy}}$ outlined in Example~\ref{ex:22}.
+The original trace 
+$$
+T=
+\textstyle
+\frac{D_0}{C_0}
+\xrightarrow{\{3,4,6\}}
+\frac{D_1}{C_1}
+\xrightarrow{\{7\}}
+\frac{D_2}{C_2}
+\xrightarrow{\{8\}}
+\frac{D_3}{C_3}
+$$
+
+\noindent
+reported in Example~\ref{ex:ex3bis} for ${\cal A}_{\mathrm{toy}}$ can be replicated in the Positive RS ${\cal A}^+_{\mathrm{toy}}$ by including all negative counterparts of missing entities to obtain the following trace (for simplicity, we omit transition labels as they are not relevant).
+$$
+T^+
+=
+\textstyle
+\frac{\mathbf{D}_0}{\mathbf{C}_0}
+%\xrightarrow{N_1}
+\rightarrow
+\frac{\mathbf{D}_1}{\mathbf{C}_1}
+%\xrightarrow{N_2}
+\rightarrow
+\frac{\mathbf{D}_2}{\mathbf{C}_2}
+%\xrightarrow{N_3}
+\rightarrow
+\frac{\mathbf{D}_3}{\mathbf{C}_3}
+$$
+
+\noindent
+where 
+$\mathbf{D}_i=D_i\cup \overline{(S_D\setminus D_i)}$
+and
+$\mathbf{C}_i=C_i\cup \overline{(S_C\setminus C_i)}$
+for any $i\in[0,3]$.
+While each $\mathbf{D}_i$ contains either the positive of negative instance of each entity in $S_D$,
+the slicing algorithm 
+$s(\mathcal{A}^+_{\mathrm{toy}},T^+,D_{\sigma})$
+applied to the positive trace extracts just the set of positive and negative entities 
+whose presence helps to produce $D_{\sigma}=\{\mathsf{tbet}\}\subseteq  \mathbf{D}_3$:
+
+\smallskip
+
+\noindent
+\resizebox{0.49\textwidth}{!}{
+$
+\hat{T}^+
+=
+\textstyle
+\frac{\{\overline{\mathsf{foxp3}},\overline{\mathsf{il6}}\}}{\{\mathsf{tcr}\}}
+%\xrightarrow{N'_1}
+\rightarrow
+\frac{\{\overline{\mathsf{il6r}},\overline{\mathsf{tgfbr}},\mathsf{nfat}\}}{\{\mathsf{il27}\}}
+%\xrightarrow{N'_2}
+\rightarrow
+\frac{ \{\overline{\mathsf{foxp3}},\overline{\mathsf{rorgt}},\mathsf{stat1}\}}   {\varnothing}
+\rightarrow
+%\xrightarrow{N'_3}
+\frac{ \{\mathsf{tbet}\}}   {\varnothing}
+$.
+}
+
+\smallskip
+
+\noindent
+It is now interesting to observe, e.g., that the absence of both $\mathsf{foxp3}$ and $\mathsf{il6}$ in the initial state plays a role for the production of $\mathsf{tbet}$ after three steps.\\
+%\begin{itemize}
+%\item the context must provide the entity $\mathsf{tcr}$  in $\mathbf{C}_0$,and
+%the entity $\mathsf{il27}$  in $\mathbf{C}_1$:\\ $[[\mathsf{tcr}],[\mathsf{il27}],[]]$;
+%\item the computed reaction products show the entities that must be present: $\mathsf{nfat}$
+%in $\mathbf{D}_1$, and $\mathsf{stat1}$ in $\mathbf{D}_2$; and an overset of the entities
+%that must be absent: $\{\overline{\mathsf{foxp3}},\overline{\mathsf{il6}}\}$ in  $\mathbf{D}_0$,
+%$\{\overline{\mathsf{il6r}},\overline{\mathsf{tgfbr}}\}$ in $\mathbf{D}_1$, and 
+%$\{\overline{\mathsf{foxp3}},\overline{\mathsf{rorgt}}\}$ in $\mathbf{D}_2$:\\
+% $[[\overline{\mathsf{foxp3}},\overline{\mathsf{il6}}],$\\
+% $[\overline{\mathsf{il6r}},\overline{\mathsf{tgfbr}},\mathsf{nfat}],\\$
+% $[\overline{\mathsf{foxp3}},\overline{\mathsf{rorgt}},\mathsf{stat1}],$\\
+% $[\mathsf{tbet}]]$
+%\end{itemize}
+\end{example}
+
+\subsection{Slicing Minimized (Positive) RSs}\label{subsec:slicing_min_positive}
+
+While redundant reactions have no visible effect on the computation of RSs, we can now note that they can instead add some noise to the detection of causes using the slicing algorithm. In fact, a redundant reaction can introduce additional dependencies that are not strictly necessary for the release of their products. This side effect can be easily shown building on our running toy example.
+
+As a matter of notation, given a RS $\mathcal{A}$, a trace $T$ and a marking $D_{\sigma}$, we denote with $s(\mathcal{A},T,D_{\sigma})$ the (sliced) trace obtained by applying the Trace Slicer given in Algorithm \ref{algCxtDep:slicer}, and with $\mathit{ns}(\mathcal{A},T,D_{\sigma})$ the outcome of the Dynamic Negative Trace Slicer given in Algorithm~\ref{algCxtDep:negative_slicer}.
+
+\begin{example}[The slice $s(\mu(\mathcal{A}^+_{\mathrm{toy}}),T^+,D_{\sigma})$]\label{ex:slicingPosMin}
+Let us consider the Positive RS $\mu({\cal A}^+_{\mathrm{toy}})$, which is in minimized form, as  outlined in Example~\ref{ex:minimization}.
+The removal of redundant reactions preserves the trace sketched in Example~\ref{ex:slicingPos}
+(except for the possible different naming of reactions, here omitted from the transition labels):
+%\textcolor{red}{CHECK notation: are $N_i$ and $N'_i$ the same as in the previous example? should we use different naming?}
+$$
+T^+_\mu
+=
+\textstyle
+\frac{\mathbf{D}_0}{\mathbf{C}_0}
+%\xrightarrow{N_1}
+\rightarrow
+\frac{\mathbf{D}_1}{\mathbf{C}_1}
+%\xrightarrow{N_2}
+\rightarrow
+\frac{\mathbf{D}_2}{\mathbf{C}_2}
+%\xrightarrow{N_3}
+\rightarrow
+\frac{\mathbf{D}_3}{\mathbf{C}_3}
+$$
+
+\noindent
+However, the slicing algorithm applied to the minimized positive computation allows to remove some spurious dependencies that were introduced by redundant reactions. In fact, by running $s(\mu(\mathcal{A}^+_{\mathrm{toy}}),T^+,D_{\sigma})$ we get the following slice (where, again, transition labels are omitted for simplicity):
+$$
+\hat{T}^+_\mu
+=
+\textstyle
+\frac{\{\overline{\mathsf{foxp3}}\}}{\{\mathsf{tcr}\}}
+%\xrightarrow{\textcolor{red}{N''_1}}
+\rightarrow
+\frac{\{\overline{\mathsf{tgfbr}},\mathsf{nfat}\}}{\{\mathsf{il27}\}}
+%\xrightarrow{\textcolor{red}{N''_2}}
+\rightarrow
+\frac{ \{\overline{\mathsf{foxp3}},\overline{\mathsf{rorgt}},\mathsf{stat1}\}}   {\varnothing}
+%\xrightarrow{\textcolor{red}{N''_3}}
+\rightarrow
+\frac{ \{\mathsf{tbet}\}}   {\varnothing}
+$$
+%\noindent
+%where the reaction numeration in the transition labels has changed due to the reduction of reactions.
+
+\noindent
+With respect to the slice in Example~\ref{ex:slicingPos}, it is worth observing that the absence of  $\mathsf{il6}$ from the initial state is no longer needed for the production of $\mathsf{tbet}$ after three steps, while the absence of $\mathsf{foxp3}$ is still meaningful.
+%
+%see Example~\ref{ex:minimization}, shows the set of entities  which are required to be present 
+%and the entities that must be absent
+%in order to produce the entity $\mathsf{tbet}$:
+%\begin{itemize}
+%\item the context must provide the entity $\mathsf{tcr}$  in $\mathbf{C}_0$,and
+%the entity $\mathsf{il27}$  in $\mathbf{C}_1$:\\ $[[\mathsf{tcr}],[\mathsf{il27}],[]]$;
+%\item the computed reaction products show the entities that must be present: $\mathsf{nfat}$
+%in $\mathbf{D}_1$, and $\mathsf{stat1}$ in $\mathbf{D}_2$; and the entities
+%that must be absent: $\overline{\mathsf{foxp3}}$ in  $\mathbf{D}_0$,
+%$\overline{\mathsf{tgfbr}}$ in $\mathbf{D}_1$, and $\{\overline{\mathsf{foxp3}},\overline{\mathsf{rorgt}}\}$ in 
+%$\mathbf{D}_2$:\\
+% $[[\overline{\mathsf{foxp3}}],$\\
+% $[\overline{\mathsf{tgfbr}},\mathsf{nfat}],$\\
+% $[\overline{\mathsf{foxp3}},\overline{\mathsf{rorgt}},\mathsf{stat1}],$\\
+% $[\mathsf{tbet}]]$
+%\end{itemize}
+\end{example}
+
+Examples~\ref{ex:slicingPos} and~\ref{ex:slicingPosMin} 
+show a general property of our slicing algorithm that will formalized by Theorem~\ref{th:main}:
+at any slicing step, the slice $\frac{D'_i}{C'_i}$ computed in a RS $\mathcal{A}$ and the slice $\frac{\hat{D}'_i}{\hat{C}'_i}$ computed in the minimized RS $\mu(\mathcal{A})$ are such that $\hat{D}'_i\subseteq D'_i$ and $\hat{C}'_i \subseteq C'_i$, which we write more concisely as $\frac{\hat{D}'_i}{\hat{C}'_i}\leq \frac{D'_i}{C'_i}$.
+
+%Let $P$ be a non minimized PRS $P$. Let $min(P)$ be the minimized version of $P$.
+%Then, in each computation step the set of negative entities for min(P) is a subset of the
+%entities computed for the same step in P.
+
+%For the computations which are context independent the part of transformation
+%which is related to the context can clearly be eliminated (see Algorithm~\ref{algCxtIndependent:slicer}).
+%
+%The following proposition states what is kept or removed by the slicing algorithm
+%at each step.
+%% in a computation step.
+%
+%\begin{proposition}\label{propslice}
+%Let $(D_0,C_0)\rediIdH{N_1} \cdots \rediIdH{N_m}(D_m,C_m)$ be a context dependent computation and 
+%let\\
+%$(D'_0,C'_0)\rediIdH{N'_1} \cdots \rediIdH{N'_m}(D_{\sigma},C_m)$
+%be the sliced trace corresponding to a
+%given marking $D_{\sigma}$. Then,\\
+%1) $\forall i\in[1, m]$, $r_j = (R_j,I_j,P_j) \in N'_{i}$ 
+%iff $r_j\in N_i$ and there exists $e \in D'_{i}$ s.t. $e \in P_j$. \\
+%2) $\forall i\in[0, m-1]$, $e \in D'_{i}$ 
+%iff there exists $r_j = (R_j,I_j,P_j) \in N'_{i+1}$ such that $e \in D_{i} \cap R_j$. \\
+%3) $\forall i\in[0, m-1]$, $e \in C'_{i}$ iff there exists $r_j = (R_j,I_j,P_j) \in N'_{i+1}$ such that $e \in C_i \cap R_j \wedge e \not\in D_i$.
+%\end{proposition}
+%
+%\begin{proof}
+%The proof is by induction on the number $n$ of computation steps.
+%
+%\noindent
+%\textbf{Base case $n=1$)}
+%
+%Let us first prove property (1).
+%
+%Let the marked subset of $D_1$ be the set $D'_1 \subseteq D_1$ as defined in line 2 of Algorithm~\ref{algCxtDep:slicer}. 
+%Then, by line 5, for a reaction $r_j = (R_j,I_j,P_j) \in N_1$, we have that:
+%
+%\noindent
+%$r_j \in N'_1$ (by line 6) iff $D'_1 \cap P_j \neq \varnothing$ (by line 5) iff  
+%there exists $e \in D'_1$ s.t. $e \in P_j$. Thus, property (1) holds.
+%
+%
+%Let us now prove property (2).
+%
+%In Algorithm~\ref{algCxtDep:slicer}, $D'_0$ is initialised to the empty set in line 4.
+%Thus, we have that an entity
+%$e \in D'_0$ iff  
+%(by line 7 we have two cases) (a) if $\neg en_{r_j}(D_{0})$ then $D'_{0} = D'_{0} \cup 
+%\{ D_{0} \cap R_j\}$ and hence the property holds, or
+%(b) $r_j$ is enabled on $D_{0}$, which means that $R_j \subseteq D_{0}$.
+%Hence $D'_{0} = D'_{0} \cup R_j = D'_{0} \cup \{D_0 \cap R_j\}$, and the property holds.
+%%$e \in R_j$ and (by line 5) $r_j = (R_j,I_j,P_j) \in N_1$ and $D'_1 \cap P_j \neq \varnothing$ 
+%%iff $e \in R_j$ and (by line 6) $r_j = (R_j,I_j,P_j) \in N'_1$ and $D'_1 \cap P_j \neq \varnothing$ 
+%%iff (by Property (1)) $e \in R_j$ and $r_j = (R_j,I_j,P_j) \in N'_1$. Thus the property holds.
+%
+%Let us now prove property (3).
+%
+%
+%By line 4, $C'_0 = \varnothing$. Then a new entity $e$ can be added to $C'_0$ only by line 7 and
+%only if the conditions in line 5 and in line 7 hold.
+%Hence, by line 5, $j \in N_0$, with $r_j = (R_j,I_j,P_j)$, and, by line 6, $r_j \in N'_1$.
+%By line 7, we derive that $C'_0 = C'_0 \cup (R_j\backslash D_0)$. Now let us
+%consider $e \in R_j\backslash D_0$.
+%By line 5, $r_j$ is enabled in this (current) first step, 
+%hence, by definition, $e \in R_j \subseteq D_0 \cup C_0$. 
+%By line 7 $\neg en_{r_j}(D_{0})$, 
+%and hence $R_j\backslash D_0 \subseteq C_0$ 
+%must be non empty and $R_j\backslash D_0 \subseteq C_0 \cap R_j$
+%and hence for all $e \in R_j\backslash D_0 \subseteq C_0 \cap R_j$
+%we have that $e \in C'_0 \mbox{ (by line 7)}$, and $e \not \in D_0$,
+%and the property holds.
+%
+%%By line 8 it must hold $e \in R_k \backslash D_{0} \subseteq (D_0 \cup C_0)\backslash D_{0}$ (as 
+%%$r_k$ is enabled) $\subseteq C_0 $, thus: (2) $e \in C_0$.
+%%By line 8 $e \in R_k \backslash D_{0}$, and (3) $e \not \in D_0$.
+%%By (1) and (2) we get $e \in C_0 \cap R_j$ and by the line 7 we know that 
+%%$\neg en_{r_j}(D_{0})$, while 
+%%together with (3) we get that the property holds.
+%
+%\noindent
+%\textbf{Inductive case $n>1$)}
+%
+%We start by considering the step 
+%$(D_{n-1},C_{n-1})\rediIdH{N_n}(D_n,C_n)$. 
+%
+%In the first iteration of the
+%${\bf for}$ statement in line 5 in Algorithm~\ref{algCxtDep:slicer}, thus with 
+%$i = n-1$, we can show
+%that properties (1-3) hold. 
+%Thus we prove that property (1) holds for $i = n$, and properties (2) and (3) hold 
+%for $i = n-1$. 
+%
+%
+%Let us first prove property (1).
+%
+%Let the marked subset of $D_n$ be the set $D_{sliced} = D'_n \subseteq D_n$ 
+%as defined in line 2 of Algorithm~\ref{algCxtDep:slicer}. 
+%Then, by line 5, for a reaction $r_j = (R_j,I_j,P_j) \in N_n$, we have that:
+%
+%\noindent
+%$r_j \in N'_n$ (by line 6) iff $D'_n \cap P_j \neq \varnothing$ (by line 5) iff  
+%there exists $e \in D'_n$ s.t. $e \in P_j$. Thus, property (1) holds for
+%the last computation step.
+%
+%
+%Let us now prove property (2).
+%
+%In Algorithm~\ref{algCxtDep:slicer}, $D'_{n-1}$ is initialised to the empty set in line 4.
+%Thus, we have that an entity
+%$e \in D'_{n-1}$ iff  
+%(by line 7 we have two cases) (a) if $\neg en_{r_j}(D_{n-1})$ then $D'_{n-1} = D'_{n-1} \cup 
+%\{ D_{n-1} \cap R_j\}$ and hence the property holds, or
+%(b) $r_j$ is enabled on $D_{n-1}$, which means that $R_j \subseteq D_{n-1}$.
+%Hence $D'_{n-1} = D'_{n-1} \cup R_j = D'_{n-1} \cup \{D_{n-1} \cap R_j\}$, and the property holds
+%for the last computation step.
+%
+%Let us now prove property (3).
+%
+%
+%By line 4, $C'_{n-1} = \varnothing$. Then a new entity $e$ can be added to $C'_{n-1}$ only by line 7 and only if the conditions in line 5 and in line 7 hold.
+%Hence, by line 5, $j \in N_{n-1}$, with $r_j = (R_j,I_j,P_j)$, and, by line 6, $r_j \in N'_{n}$.
+%By line 7, we derive that $C'_0 = C'_0 \cup (R_j\backslash D_0)$. Now let us
+%consider $e \in R_j\backslash D_{n-1}$.
+%By line 5, $r_j$ is enabled in this (current) first step, 
+%hence, by definition, $e \in R_j \subseteq D_{n-1} \cup C_{n-1}$. 
+%By line 7 $\neg en_{r_j}(D_{n-1})$, 
+%and hence $R_j\backslash D_{n-1} \subseteq C_{n-1}$ 
+%must be non empty and $R_j\backslash D_{n-1} \subseteq C_{n-1} \cap R_j$
+%and hence for all $e \in R_j\backslash D_{n-1} \subseteq C_{n-1} \cap R_j$
+%we have that $e \in C'_{n-1} \mbox{ (by line 7)}$, and $e \not \in D_{n-1}$,
+%and the property holds for the last computation step.
+%
+%
+%\noindent Now we consider the computation 
+%$(D_0,C_0)\rediIdH{N_1} \cdots \rediIdH{N_{n-1}}(D_{n-1},C_{n-1})$ 
+%w.r.t. the marking $D'_{n-1}$ computed in the last computation step (see line 7 of Algorithm~\ref{algCxtDep:slicer}). By line 5 the set $R_j$ in line 7 is a subset of
+%$D_{n-1}$, and hence $D'_{n-1}$ is a subset of $D_{n-1}$ and determines a marking
+%$D_{\sigma}$ for the trace $(D_0,C_0)\rediIdH{N_1} \cdots \rediIdH{N_{n-1}}(D_{n-1},C_{n-1})$,
+%then the property follows by the inductive hypothesis, as the number of  
+%steps for the remaining computation is $n-1<n$.
+%\qed
+%\end{proof}
+%
+%
+%%Context independent computations are special cases of context dependent ones,
+%% in which the contexts are empty, 
+%\noindent
+%Proposition~\ref{propslice} addresses context independent computations when contexts are empty.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

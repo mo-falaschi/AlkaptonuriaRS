@@ -1,0 +1,333 @@
+% !TEX root = ./NaCo_2025.tex
+
+\subsection{SOS Rules for Reaction Systems }
+\label{sec:LTSforRS}
+In this section we briefly recall the algebraic syntax and the formal semantics for RSs based on SOS inference rules, as  introduced in~\cite{BrodoBF21}; however we limit ourselves to a mostly intuitive description, as for the purposes of our work it is not necessary to go through the details of the SOS
+ rules and the induced semantics.
+For a complete description we refer to~\cite{BrodoBF21}.
+%Our methodology exploits the algebraic syntax and the formal semantics for RSs introduced in~\cite{BrodoBF21}.
+%%In order to define our automatic slicing technique, we find it convenient to exploit 
+%As in process algebras such as CCS~\cite{Milner80}, SOS inference rules define the behavior of each operator. This induces a LTS semantics for RSs, where states are terms of the algebra, transitions correspond to steps of the RS, and their labels retain information on the entities needed to perform each step.
+%This semantics will allow us to pair RSs with monitors.
+%Transition labels and SOS rules will allow us to pair RSs with monitors and to easily enrich state information with histories, respectively. 
+
+\begin{definition}[RS processes]\label{def:LTSforRS}
+Let $S \defeq S_C\uplus S_D$ be a finite set of entities. A \emph{RS process} $\mathsf{P}$ is any term defined by the following grammar:
+\[
+\begin{array}{c}
+\begin{array}{l}
+\mathsf{P}:=[\mathsf{M}]\\
+\ 
+\end{array}
+\qquad
+\begin{array}{l}\mathsf{M}:=(R,I,P) \mid D \mid \mathsf{K} \mid \mathsf{M}|\mathsf{M}
+\\
+\mathsf{K}::=\nil \mid X \mid C.\mathsf{K} \mid \mathsf{K}+\mathsf{K} \mid \mathsf{rec}~X.~\mathsf{K}
+\end{array}
+\end{array}
+\]
+
+\noindent
+where $R,I \subseteq S$,  $C \subseteq S_C$,  $P,D\subseteq S_D$,  $R,I,P \neq \varnothing$,  and $X$ belongs to the set of process variables.
+\end{definition}
+%While in principle reactions, entities and context processes could be seen as components to be handled separately (and in the implementation is more convenient to do so), we prefer to mix them together to provide a compositional account of their interactions.
+A RS process  $\mathsf{P}$ encloses a \emph{mixture} process $\mathsf{M}$ composed by the parallel composition of some reactions $(R,I,P)$, some sets of entities $D$ (possibly empty), and some \emph{context} $\mathsf{K}$.
+We write $\prod_{j\in J} \mathsf{M}_j$ for the parallel composition of all $\mathsf{M}_j$ with $j\in J$. 
+%%For example, $\prod_{i\in \{1,2\}} \mathsf{M}_i = \mathsf{M}_1~|~\mathsf{M}_2$.
+%
+%%Given a set of entities $P=\{e_1,\dots,e_n\}$ we overload the notation and write $P$ also for the configuration component $\{e_1\}|\dots|\{e_n\}$.
+%\noindent
+A  context process $\mathsf{K}$ is a possibly non-deterministic and recursive system: 
+the nil context $\nil$ stops the computation;
+the prefixed context $C.\mathsf{K}$ provides the entities $C$ to be available to the reactions, and the continuation $\mathsf{K}$ will be the context at the next step;
+the non-deterministic choice $\mathsf{K}_1+\mathsf{K}_2$ allows the context to behave as either  $\mathsf{K}_1$ or $\mathsf{K}_2$;  
+$X$ is a process variable, and $\mathsf{rec}~X.~\mathsf{K}$ is the usual recursive operator of process algebras.
+%\comment{%%Moreno
+%We write $\sum_{i\in I} \mathsf{K}_i$ for the non-deterministic choice between all $\mathsf{K}_i$ with $i\in I$.
+%}%%ENDCOMMENT
+%Choice and recursion  can combine in-breadth (different evolutions) and
+%in-depth (evolutions of different length, possibly infinite)  analysis.
+%The ability to compose contexts in parallel is useful, e.g., to handle different entities with different strategies or to reduce combinatorial explosion at the specification level.
+%For example, the context $\mathsf{rec}~X.~\mathsf{a}.X + \varnothing.X | \mathsf{rec}~X.~\mathsf{b}.X + \varnothing.X$ can recursively offer any combination of  $\mathsf{a}$ and $\mathsf{b}$.
+
+
+We say that $\mathsf{P}$ and $\mathsf{P}'$ are structurally equivalent, written $\mathsf{P} \equiv \mathsf{P}'$, when they denote the same term up to the laws of commutative monoids (unit, associativity and commutativity) for  parallel composition $\cdot | \cdot$, with $\varnothing$ as the unit, and the laws of idempotent and commutative monoids for  choice $\cdot +\cdot$, with $\nil$ as the unit. We also assume $D_1 | D_2 \equiv D_1\cup D_2$ for any $D_1,D_2\subseteq S_D$.
+Under these assumptions, any RS process $\mathsf{M}$ can always be written in a standard form $(\prod_{j\in J} (R_j,I_j,P_j))\,|\,D\,|\,(\prod_{k\in K} \mathsf{K}_k)$ for some suitable sets of reactions $\{(R_j,I_j,P_j) \mid j\in J\}$ and contexts $\{\mathsf{K}_k \mid k\in K\}$.
+%In the following we denote by $D_{\mathsf{M}}$ the set of entities $D$ in the above standard form.
+
+%\begin{remark}
+%Note that the processes $\varnothing$ and $\nil$ are not interchangeable: 
+%%as it will become clear from the operational semantics, 
+%the process $\varnothing$ can perform just a trivial transition to itself, while the process $\nil$ 
+%%cannot perform any transition and can be used to 
+%stops the computation.
+%\end{remark}
+ 
+\begin{definition}[RSs as RS processes]\label{def:fromRS}
+Let ${\cal A} = (S, A)$  be  a RS, and $\pi = (\gamma, \delta)$ an $n$-step interactive process in ${\cal A}$, with $\gamma = \{C_i\}_{i\in[0,n]}$ and $\delta = \{D_i\}_{i\in[0,n]}$.
+%
+For any step $i\in[0,n]$, the corresponding RS process $\llbracket {\cal A},\pi \rrbracket_i$ is defined as follows:
+$$
+\llbracket {\cal A},\pi \rrbracket_i
+\defeq 
+\left[\prod_{r\in A} r~|~D_i~|~\mathsf{K}_{\gamma^i}\right]
+$$
+
+\noindent
+where $\mathsf{K}_{\gamma^i} \defeq C_i.C_{i+1}.\cdots.C_n.\nil$ is the serialization of the entities offered by $\gamma^i$ (the shifting of $\gamma$ at the $i$-th step).
+%
+We write $\llbracket {\cal A},\pi \rrbracket$ as a shorthand for $\llbracket {\cal A},\pi \rrbracket_0$.
+\end{definition}
+%
+%\begin{example}\label{ex:ex2}
+%%Here, we give the encoding of the reaction system, ${\cal A} = (S, A)$, defined in Example~\ref{ex:ex1}. The resulting RS process is as follows:
+%The encoding of the RS ${\cal A} = (S, A)$, in Example~\ref{ex:ex1}, is  as follows:
+%$
+%\begin{array}{l}
+%\mathsf{P} \defeq 
+%\llbracket {\cal A},\pi \rrbracket =\\
+%\llbracket (\{\mathsf{a},\mathsf{b}\},\{\mathsf{d}\},\{ \mathsf{c}\}), (\{\mathsf{a},\mathsf{c}\},\{\mathsf{b}\},\{ \mathsf{d}\}), \pi \rrbracket =\\
+%
+% [(\mathsf{a}\mathsf{b}, \mathsf{d},\mathsf{c})\,|\,(\mathsf{a}\mathsf{c}, \mathsf{b},\mathsf{d})\,|\, \varnothing\,|\,\mathsf{K}_{\gamma}]
+%\equiv
+%%%with $\gamma = \{ C_0,C_1,C_2,C_3\} $,  $C_0 = \{e_1,e_2\}$, $C_1 = \{ e_1\}$, $C_2 = \{e_3\}$, and $C_3 = \{e_3\}$.
+%[(\mathsf{a}\mathsf{b}, \mathsf{d},\mathsf{c})\,|\,(\mathsf{a}\mathsf{c}, \mathsf{b},\mathsf{d})\,|\,  \mathsf{K}_{\gamma}]
+%\end{array}
+%$\\
+%where $\mathsf{K}_{\gamma}= \{\mathsf{a},\mathsf{b}\}.\{ \mathsf{a}\}. \{\mathsf{b}\}.\{\mathsf{a,b}\}.\nil$ (for short written as $\mathsf{a}\mathsf{b}.\mathsf{a}.\mathsf{b}.\mathsf{ab}.\nil$), and
+%%$$\mathsf{P} = [(\mathsf{a}\mathsf{b}, \mathsf{c},\mathsf{b})~|~\mathsf{a}\mathsf{b}.\mathsf{a}.\mathsf{c}.\mathsf{c}.\nil].$$
+%%Please note that on the left hand side of the parallel operator we have the encoding of the reaction, and on the right hand side we have the sequential process encoding the context behaviour. 
+%%Note that 
+%$D_0=\varnothing$ 
+%%is inessential and 
+%can be discarded thanks to structural congruence.
+%\end{example}
+
+%In Definition~\ref{def:fromRS} we have not exploited the entire potential of the syntax. In particular, the context $\mathsf{K}_\gamma$ is just a finite sequence of action prefixes induced by the set of entities provided by $\gamma$ at the various steps.
+%More general kinds of contexts are possible, as shown in the example below.
+%Nondeterminstic contexts can be used to describe several alternative experimental conditions, while recursion can be exploited to extract some regularity in the longterm behavior of a RS.
+%Together, they can deal with any combination of in-breadth/in-depth behavioral analysis.
+
+
+%\begin{example}\label{ex:ex3}
+%%We consider the encoding defined in Example~\ref{ex:ex3}:
+%%$$\llbracket {\cal A},\gamma \rrbracket =   \llbracket (\{e_1,e_2,e_3\},\{(e_1e_2, e_3,e_2)\}),\gamma \rrbracket =  [\{(e_1 e_2, e_3,e_2)\}~|~\mathsf{K}_{\gamma}].$$
+%Let us further elaborate on our running example. Suppose we want to enhance the behavior of the context by defining a process $\mathsf{K}'\defeq \mathsf{K}_1+\mathsf{K}_2$ that non-deterministically can behave as either $ \mathsf{K}_1\defeq \mathsf{a}\mathsf{b}.\mathsf{a}.\mathsf{c}.\mathsf{c}.\nil$ (as in  Example~\ref{ex:ex2}), or $\mathsf{K}_2 \defeq \mathsf{rec}~X.~\mathsf{a}\mathsf{b}.\mathsf{a}. X $ (which is a recursive behavior that allows the reaction to be always enabled).
+%Then we simply set 
+%$
+%\mathsf{P}' \equiv [(\mathsf{a}\mathsf{b}, \mathsf{c},\mathsf{b})~|~\mathsf{K}']
+%$.
+%\end{example}
+\noindent The operational semantics of  RS processes is compositionally defined 
+by SOS inference rules  defining the behaviour of each syntax operator.
+This semantics induces a labelled transition system, whose nodes are processes and whose transition labels $\ell$ carry some information about the conditions under which the transition from the source state to the target states is possible, like the available entities $D\subseteq S_D$, the entities $C\subseteq S_C$ provided by the context, the reactants whose presence enabled some reactions, the reactants whose absence disabled other reactions and much more.
+Here, for simplicity, we abstract away from most details that will not be exploited by our slicing algorithms and just mention that whenever $\mathsf{P}\xrightarrow{\ell}\mathsf{P'}$, it is possible to extract from the label $\ell$ the set of entities available in $\mathsf{P}$, written $D_\ell$, the set of entities provided by the context, written $C_\ell$ and the set of enabled reactions, written $\mathit{En}_\ell$. Moreover, it is known from~\cite[Theorem~19]{BrodoBF21} that the SOS semantics of an RS process matches the set-theoretic dynamics  of its underlying Reaction System. More precisely, for any Reaction System ${\cal A} = (S, A)$  and any interactive process $\pi = (\gamma, \delta)$ in ${\cal A}$, with $\gamma = \{C_i\}_{i\in[0,n]}$ and $\delta = \{D_i\}_{i\in[0,n]}$, any outgoing transition from $\llbracket {\cal A},\pi \rrbracket_i$ leads to $\llbracket {\cal A},\pi \rrbracket_{i+1}$ and its label $\ell$ is such that $D_\ell=D_i$, $C_\ell=C_i$ and $\mathit{En}_\ell=\{r\in A\mid \mathit{en}_r(D_\ell\cup C_\ell)\}$.
+
+The following example illustrates how the LTS semantics works.
+%
+\begin{example}\label{ex:ex2}
+The process $\mathsf{P}_0=\llbracket {\cal A}_{\mathrm{toy}},\pi \rrbracket$ from Example~\ref{ex:ex1} is defined as
+$\mathsf{P}_0\defeq [\mathsf{Reacts} \,|\, \{\mathsf{il23r}, \mathsf{il21}\} \,|\, \mathsf{K}_{\gamma}]$ where 
+$\mathsf{Reacts} = r_1 \,|\, r_2 \,|\, r_3 \,|\, r_4 \,|\, r_5 \,|\, r_6 \,|\, r_7 \,|\, r_8$
+%\ (\{\mathsf{tgfbr,stat3,il6r}\}, \{\mathsf{tbet,gata3,foxp3}\},\{\mathsf{rorgt}\})\,|\, \\
+% (\{\mathsf{tgfbr,stat3,il21r}\},\{\mathsf{tbet,gata3,foxp3}\} ,\{\mathsf{rorgt}\})\,|\, \\
+% (\{\mathsf{stat3,nfat}\},\{\mathsf{void}\},\{\mathsf{il21}\}),\,|\,\\
+% (\{\mathsf{il21}\},\{\mathsf{void}\},\{\mathsf{il21r}\}),\,|\,\\
+% (\{\mathsf{il6}\},\{\mathsf{void}\},\{\mathsf{il6r}\}),\,|\,\\
+% (\{\mathsf{tgfb,nfat}\},\{\mathsf{void}\},\{\mathsf{tgfbr}\})
+and $\mathsf{K}_{\gamma} = \{\mathsf{tcr}\}.\{\mathsf{il27}\}.\varnothing.\nil$.
+Then, 
+$
+\mathsf{P}_0\xrightarrow{\ell_1}\mathsf{P}_1  \xrightarrow{\ell_2}\mathsf{P}_2 \xrightarrow{\ell_3}\mathsf{P}_3
+$
+where\\
+$D_{\ell_1}=\{\mathsf{il23r}, \mathsf{il21}\}$, 
+$C_{\ell_1}=\{\mathsf{tcr}\}$, 
+$\mathit{En}_{\ell_1}=\{r_3,r_4,r_6\}$,
+%$ \mathsf{P}_1 \equiv [\varnothing.\varnothing.\nil\,|\, \{ \mathsf{stat1,stat3,tgfbr,il6r}\} \,|\, 
+$ \mathsf{P}_1 \equiv [\mathsf{Reacts}\,|\, \{ \mathsf{nfat,stat3,il21r}\} \,|\,\{\mathsf{il27}\}.\varnothing.\nil]$,\\
+$D_{\ell_2}=\{\mathsf{nfat}, \mathsf{stat3}, \mathsf{il21r}\}$, 
+$C_{\ell_2}=\{\mathsf{il27}\}$, 
+$\mathit{En}_{\ell_2}=\{r_7\}$,
+%$ \mathsf{P}_2 \equiv [\varnothing.\nil\,|\, \{ \mathsf{rorgt,stat3}\}
+$ \mathsf{P}_2 \equiv [\mathsf{Reacts}\,|\, \{ \mathsf{stat1}\} \,|\, \varnothing.\nil]$,\\
+$D_{\ell_3}=\{\mathsf{stat1}\}$, 
+$C_{\ell_3}=\varnothing$, 
+$\mathit{En}_{\ell_3}=\{r_8\}$, and 
+$ \mathsf{P}_3 \equiv [\mathsf{Reacts}\,|\, \{ \mathsf{tbet}\}\,|\, \nil]$.
+\end{example}
+\subsection{History Enriched Processes}\label{sec:history}
+For defining the slicing algorithms, we find it convenient to introduce a slightly different notation that records in the current state the whole past state sequence that led there.
+Correspondingly, we enrich the syntax of state processes by a novel prefixing production $\mathsf{H}\mathsf{P}$ that juxtaposes the history $\mathsf{H}$ before the process $\mathsf{P}$.
+
+\begin{definition}[History enriched RS processes]
+A \emph{History enriched RS process} $\mathsf{P}$ is any term defined by the following grammar:
+%$$
+%\mathsf{P}:=[\mathsf{M}]\;|\; \mathsf{H}\mathsf{P}
+%$$
+\[
+\begin{array}{c}
+\begin{array}{l}
+\mathsf{P}:=[\mathsf{M}]\;|\; \mathsf{H}\mathsf{P}
+\\
+\ 
+\end{array}
+\quad
+\begin{array}{l}\mathsf{M}:=(R,I,P) \mid D \mid \mathsf{K} \mid \mathsf{M}|\mathsf{M}
+\\
+\mathsf{K}::=\nil \mid X \mid C.\mathsf{K} \mid \mathsf{K}+\mathsf{K} \mid \mathsf{rec}~X.~\mathsf{K}
+\end{array}
+\end{array}
+\]
+
+\noindent
+where the history $\mathsf{H}$ has the form $\textstyle\frac{D}{C}\xrightarrow{N}$ with $D\subseteq S_D$, $C\subseteq S_C$ and $N\subseteq \mathit{rac}(S)$, such that $\mathit{en}_r(D\cup C)$ for any $r\in N$.
+\end{definition}
+
+Roughly, the history $\mathsf{H}$ records the set of result entities $D$, context entities $C$ and reactions $N$ that were exploited in the previous step to reach the current process $\mathsf{P}$.
+It is immediate from the syntax that histories can be stacked, so that a generic process has the form $\mathsf{H}_0\mathsf{H}_1\cdots\mathsf{H}_m\mathsf{P}$, where $\mathsf{H}_m$ records the history of the last step and $\mathsf{H}_0$ that of the first step.
+The SOS semantics is then extended in such a way that:
+\begin{itemize}
+\item if $\mathsf{M}\xrightarrow{\ell}\mathsf{M'}$, then $[\mathsf{M}]\xrightarrow{\ell}(\frac{D_\ell}{C_\ell}\xrightarrow{\mathit{En}_\ell}[\mathsf{M'}])$;
+\item if $\mathsf{P}\xrightarrow{\ell}\mathsf{P'}$, then $\mathsf{H}\mathsf{P}\xrightarrow{\ell}\mathsf{H'}\mathsf{P'}$.
+\end{itemize}
+
+It follows that for any Reaction System ${\cal A} = (S, A)$  and any interactive process $\pi = (\gamma, \delta)$ in ${\cal A}$, with $\gamma = \{C_i\}_{i\in[0,n]}$ and $\delta = \{D_i\}_{i\in[0,n]}$, any outgoing trace of length $k\in[0,n]$ from $\llbracket {\cal A},\pi \rrbracket_i$ leads to $\textstyle\frac{D_0}{C_0}\xrightarrow{N_1}\cdots \textstyle\frac{D_{k-1}}{C_{k-1}}\xrightarrow{N_k}\llbracket {\cal A},\pi \rrbracket_{i+k}$ such that $N_i$ is the set of reactions in $A$ that are enabled by $D_{i-1}\cup C_{i-1}$, i.e., $N_i=\{r\in A\mid \mathit{en}_r(D_{i-1}\cup C_{i-1})\}$ for all $i\in[1,k]$.
+
+In the following, we assume that reactions are indexed 
+ by consecutive positive numbers, as it was the case in Example~\ref{ex:ex1} and
+abuse the notation by letting the index $j$ denote the $j$-th reaction $r_j$.
+Analogously, 
+%given a trace {$\frac{D_0}{C_0}\xrightarrow{N_1} \cdots \xrightarrow{N_m}\frac{D_m}{C_m}$, 
+we use sets of indexes $N_i$ within histories, and write $r_j\in N_i$ whenever $j\in N_i$.
+
+
+%it with
+%the list of the previous result and context sets, written
+%$\frac{\mathsf{D}}{\mathsf{C}}[\mathsf{M}]$, where $\frac{\mathsf{D}}{\mathsf{C}}$ stands for
+%the list $\frac{D_0}{C_0},\dots, \frac{D_n}{C_n}$.
+%The formal Definition~\ref{def:LTSforRS} is thus updated to carry on the history of the computation.
+%%The following definition is a reformulation of  Definition~\ref{def:fromRS} that carries on the history of the computation.
+%% configuration where each state, along with the whole state information in $\mathsf{M}$,
+%%introduced in Definition~\ref{def:LTSforRS}, also carries the list of the previous entity sets 
+%%related to the state configurations computed so far. 
+%%
+%%The next definition introduces the list of  entity sets of the previous computed 
+%%state configuration, roughly, the history of the computation 
+%%is included in the  state configuration.
+%
+%\begin{definition}[RS processes with history]\label{def:LTSforSlicing}
+%Let ${\cal A} = (S, A)$  be  a RS, and $\pi = (\gamma, \delta)$ an $n$-step interactive process in ${\cal A}$, with $\gamma = \{C_i\}_{i\in[0,n]}$ and $\delta = \{D_i\}_{i\in[0,n]}$.
+%For any step $i\in[0,n]$, the corresponding new process configuration   $\llbracket {\cal A},\pi \rrbracket_i$  is defined as  follows:
+%\[
+%\llbracket {\cal A},\pi \rrbracket_i
+%\defeq 
+%\frac{D}{C}[\mathsf{M}]
+%%\left[\prod_{a\in A} a~|~D_i~|~\mathsf{K}_{\gamma^i}\right]
+%\]
+%where\\  $\frac{D}{\mathsf{C}} \equiv\frac{D_0}{C_0},\dots, \frac{D_{i-1}}{C_{i-1}}$, and
+%$[\mathsf{M}] = \left[\prod_{a\in A} a~|~D_i~|~\mathsf{K}_{\gamma^i}\right]$.
+%%the context $\mathsf{K}_{\gamma^i} \defeq C_i.C_{i+1}.\cdots.C_n.\nil$ is the serialization of the entities offered by $\gamma^i$ (the shifting of $\gamma$ at the $i$-th step).
+%%
+%%Let $S$ be a set of entities and $\mathsf{P}=[\mathsf{M}]$ be a \emph{RS process}. The state configuration for the slicing computation  is  defined  as $(\mathsf{D},\mathsf{C});\mathsf{P} =  (D_1,C_1),\dots, (D_n,C_n) [\mathsf{M}]$, with $n \geq 0$
+%%Let $S$ be a set of entities and $\mathsf{P}=[\mathsf{M}]$ be a \emph{RS process}. The state configuration for the slicing computation  is  defined  as $(\mathsf{D},\mathsf{C});\mathsf{P} =  (D_1,C_1),\dots, (D_n,C_n) [\mathsf{M}]$, with $n \geq 0$.
+%\end{definition}
+%
+%The next step is to enrich the operational semantics to deal with the
+%history. Here we illustrate this new version of the semantics with the following example.
+
+\begin{example}\label{ex:ex3}
+Consider the process execution $
+\mathsf{P}_0\xrightarrow{\ell_1}\mathsf{P}_1  \xrightarrow{\ell_2}\mathsf{P}_2 \xrightarrow{\ell_3}\mathsf{P}_3
+$ detailed in Example~\ref{ex:ex2}. 
+In the case of history enriched processes, it becomes written
+$$
+\mathsf{P}_0\xrightarrow{\ell_1}
+\mathsf{H}_0 \mathsf{P}_1 \xrightarrow{\ell_2} 
+\mathsf{H}_0 \mathsf{H}_1 \mathsf{P}_2 \xrightarrow{\ell_3}
+\mathsf{H}_0 \mathsf{H}_1 \mathsf{H}_2\mathsf{P}_3
+$$
+
+\noindent
+where 
+\begin{itemize}
+\item
+$\mathsf{H}_0=\frac{\{\mathsf{il23r},\mathsf{il21}\}}{\{\mathsf{tcr}\}}\xrightarrow{\{3,4,6\}}$
+\item
+$\mathsf{H}_1=\frac{\{ \mathsf{il21r},\mathsf{stat3},\mathsf{nfat}\}}{\{\mathsf{il27}\}}\xrightarrow{\{7\}}$
+\item
+$\mathsf{H}_2=\frac{ \{\mathsf{stat1}\}}   {\varnothing  }\xrightarrow{\{8\}}$
+\end{itemize}
+\end{example}
+
+%Finally, given any history enriched process $\mathsf{P}$ we define a function $\mathit{trace}$ that extract some useful information to define the slicing algorithms.
+%Intuitively, $\mathit{trace}(\textstyle\frac{D_0}{C_0}\textstyle\frac{D_1}{C_1}\cdots \textstyle\frac{D_k}{C_k}[\mathsf{M}])$ returns the trace 
+%$$\textstyle\frac{D_0}{C_0}\xrightarrow{N_1}\textstyle\frac{D_1}{C_1}\xrightarrow{N_2}\cdots \xrightarrow{N_k}\textstyle\frac{D_k}{C_k}\xrightarrow{N_{k+1}}\textstyle\frac{D_{\mathsf{M}}}{\varnothing}$$
+%
+%\noindent
+%such that $N_i=\{r\in A\mid \mathit{en}_r(D_i\cup C_i)\}$ for all $i\in[1,k+1]$. Formally, 
+%we let 
+%\begin{eqnarray*}
+%\mathit{trace}([\mathsf{M}]) & \defeq & \textstyle\frac{D_{\mathsf{M}}}{\varnothing}\\
+%\mathit{trace}(\textstyle\frac{D}{C}\mathsf{P}) & \defeq & \textstyle\frac{D}{C}\xrightarrow{\{r\in A\mid \mathit{en}_r(D\cup C)\}}\mathit{trace}(\mathsf{P}).
+%\end{eqnarray*}
+
+
+%\begin{example}\label{ex:ex4}
+%Consider the process $h_0 h_1 h_2\mathsf{P}_3$ described in Example~\ref{ex:ex3}.
+%We have that $\mathit{trace}(h_0 h_1 h_2\mathsf{P}_3)$ is equal to the trace
+%
+%{\small
+%$$
+%\textstyle
+%\frac{\{\mathsf{il23r},\mathsf{il21}\}}{\{\mathsf{tcr}\}}
+%\xrightarrow{\{3,4,6\}}
+%\frac{\{ \mathsf{il21r},\mathsf{stat3},\mathsf{nfat}\}}{\{\mathsf{il27}\}}
+%\xrightarrow{\{7\}}
+%\frac{ \{\mathsf{stat1}\}}   {\varnothing}
+%\xrightarrow{\{8\}}
+%\frac{ \{\mathsf{tbet}\}}   {\varnothing}
+%$$
+%}
+%\end{example}
+%
+%\noindent
+Afterwards, whenever the set of enabled reactions is not relevant, we will just omit the transition labels, writing, e.g., $\mathsf{H}_0 \mathsf{H}_1 \mathsf{H}_2\mathsf{P}_3$ as
+$$
+\textstyle
+\frac{\{\mathsf{il23r},\mathsf{il21}\}}{\{\mathsf{tcr}\}}
+\rightarrow
+\frac{\{ \mathsf{il21r},\mathsf{stat3},\mathsf{nfat}\}}{\{\mathsf{il27}\}}
+\rightarrow
+\frac{ \{\mathsf{stat1}\}}   {\varnothing}
+\rightarrow
+\mathsf{P}_3 .
+%\frac{ \{\mathsf{tbet}\}}   {\varnothing}
+$$
+
+% the $(Sys)$ inference rule in Figure~\ref{fig:LTSforRS} as follows:
+%
+%{\footnotesize
+%\[
+%\infer[\scriptsize(\textit{HistSys})]
+%{(\mathsf{D},\mathsf{C})[\mathsf{M}]\xrightarrow{\obs{(D,C)}{R,I,P}}(\mathsf{D},\mathsf{C})::(D,C) [\mathsf{M}']}
+%{\mathsf{M}\xrightarrow{\obs{(D,C)}{R,I,P}} \mathsf{M}' &
+%R\subseteq D\cup C}
+%\]
+%}
+%
+%\noindent
+%where, given the history $(\mathsf{D},\mathsf{C})=(D_0,C_0),\dots, (D_{i-1},C_{i-1})$, we let the notation $(\mathsf{D},\mathsf{C})::(D,C)$ stand for the history $(D_0,C_0),\dots, (D_{i-1},C_{i-1}),(D,C)$.
+%
+
+
+%\subsection{Attractors}
+%\label{subsec:attractors}
+%
+%\textcolor{red}{
+%In biological systems, attractors depict an equilibrium dynamics where a finite set
+%of states repeats infinitely in an ordered manner.
+%Thus, in RSs an attractor is defined as a cyclic set of states, whose behaviour is repeated identically forever or until an
+%external condition changes and differently stimulates the system. 
+%The number of states composing an attractor defines its size.  
+%}
